@@ -1,0 +1,16 @@
+# Dependencias
+node_modules/
+
+# Builds
+dist/
+build/
+
+# Variables de entorno reales
+.env
+backend/.env
+frontend/.env
+
+# Logs y temporales
+*.log
+.DS_Store
+Thumbs.db

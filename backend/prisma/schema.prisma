@@ -1,0 +1,115 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  VENDOR
+}
+
+enum TempCodePurpose {
+  WELCOME
+  RESET
+}
+
+model User {
+  id                 String           @id @default(cuid())
+  name               String
+  email              String           @unique
+  passwordHash       String?
+  role               Role             @default(VENDOR)
+  active             Boolean          @default(true)
+  canCountCash       Boolean          @default(false)
+  mustChangePassword Boolean          @default(false)
+  tempCodeHash       String?
+  tempCodeExpiresAt  DateTime?
+  tempCodePurpose    TempCodePurpose?
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  liquidations Liquidation[]
+  monthlyGoals MonthlyGoal[]
+}
+
+model IpBlock {
+  id             String    @id @default(cuid())
+  ip             String    @unique
+  failedAttempts Int       @default(0)
+  blockedUntil   DateTime?
+  lastAttemptAt  DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+}
+
+model Product {
+  id         String   @id @default(cuid())
+  name       String   @unique
+  price      Int
+  commission Int
+  active     Boolean  @default(true)
+  sortOrder  Int      @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  items LiquidationItem[]
+}
+
+model MonthlyGoal {
+  id           String   @id @default(cuid())
+  userId       String
+  year         Int
+  month        Int
+  targetAmount Int
+  workingDays  Int
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, year, month])
+}
+
+model Liquidation {
+  id              String   @id @default(cuid())
+  clientId        String   @unique
+  userId          String
+  date            String   // Formato YYYY-MM-DD
+  totalAmount     Int      @default(0)
+  totalCommission Int      @default(0)
+  coinsJson       Json     @default("{}")
+  billsJson       Json     @default("{}")
+  totalCoins      Int      @default(0)
+  totalBills      Int      @default(0)
+  totalCash       Int      @default(0)
+  cashDifference  Int      @default(0)
+  notes           String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  user  User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items LiquidationItem[]
+
+  @@unique([userId, date])
+  @@index([userId, date])
+}
+
+model LiquidationItem {
+  id                 String @id @default(cuid())
+  liquidationId      String
+  productId          String?
+  productName        String
+  unitPrice          Int
+  unitCommission     Int
+  quantity           Int
+  subtotal           Int
+  commissionSubtotal Int
+
+  liquidation Liquidation @relation(fields: [liquidationId], references: [id], onDelete: Cascade)
+  product     Product?    @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  @@index([liquidationId])
+}
