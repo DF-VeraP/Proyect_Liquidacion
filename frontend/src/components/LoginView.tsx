@@ -83,7 +83,7 @@ export const LoginView: React.FC<Props> = ({ onLoginSuccess }) => {
   if (showIntro) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-teal-700 via-teal-800 to-slate-900 p-6 text-white">
-        <div className="max-w-md w-full text-center space-y-5 animate-pulse">
+        <div className="max-w-md w-full text-center space-y-5">
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-white/15 backdrop-blur-sm border border-white/20 shadow-lg">
             <KeyRound className="w-8 h-8 text-teal-200" />
           </div>
@@ -93,9 +93,10 @@ export const LoginView: React.FC<Props> = ({ onLoginSuccess }) => {
               Control de entregas, comisiones, cuadre de caja y metas mensuales en Web y Android.
             </p>
           </div>
-          <div className="w-48 h-1.5 bg-white/20 rounded-full overflow-hidden mx-auto">
-            <div className="h-full bg-teal-300 w-3/4 rounded-full transition-all duration-700" />
+          <div className="w-56 h-2 bg-white/20 rounded-full overflow-hidden mx-auto">
+            <div className="h-full bg-teal-300 rounded-full animate-intro-progress" />
           </div>
+          <p className="text-xs text-teal-200/90">Preparando acceso seguro...</p>
           <button
             type="button"
             onClick={() => setShowIntro(false)}
