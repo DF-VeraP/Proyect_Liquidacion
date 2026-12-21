@@ -294,17 +294,29 @@ export const AdminPanel: React.FC<Props> = ({ onToast }) => {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-900 rounded-2xl p-4 shadow-sm">
-              <div className="text-xs uppercase text-neutral-300 dark:text-neutral-600">Total a Liquidar</div>
-              <div className="text-2xl font-bold font-mono mt-1">{formatCOP(totalLiquidado)}</div>
+            <div className="bg-white dark:bg-neutral-900 border-2 border-neutral-900 dark:border-neutral-200 rounded-2xl p-4 shadow-sm">
+              <div className="text-xs uppercase font-semibold text-neutral-500 dark:text-neutral-400">
+                Total a Liquidar
+              </div>
+              <div className="text-2xl font-bold font-mono text-neutral-900 dark:text-neutral-100 mt-1">
+                {formatCOP(totalLiquidado)}
+              </div>
             </div>
-            <div className="bg-emerald-600 text-white rounded-2xl p-4 shadow-sm">
-              <div className="text-xs uppercase text-emerald-100">Total Comisiones</div>
-              <div className="text-2xl font-bold font-mono mt-1">{formatCOP(totalComisiones)}</div>
+            <div className="bg-white dark:bg-neutral-900 border-2 border-neutral-900 dark:border-neutral-200 rounded-2xl p-4 shadow-sm">
+              <div className="text-xs uppercase font-semibold text-neutral-500 dark:text-neutral-400">
+                Total Comisiones
+              </div>
+              <div className="text-2xl font-bold font-mono text-emerald-600 dark:text-emerald-400 mt-1">
+                {formatCOP(totalComisiones)}
+              </div>
             </div>
             <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-4 shadow-sm">
-              <div className="text-xs uppercase text-neutral-500 dark:text-neutral-400">Liquidaciones</div>
-              <div className="text-2xl font-bold font-mono mt-1">{liquidations.length}</div>
+              <div className="text-xs uppercase font-semibold text-neutral-500 dark:text-neutral-400">
+                Liquidaciones
+              </div>
+              <div className="text-2xl font-bold font-mono text-neutral-900 dark:text-neutral-100 mt-1">
+                {liquidations.length}
+              </div>
             </div>
           </div>
 

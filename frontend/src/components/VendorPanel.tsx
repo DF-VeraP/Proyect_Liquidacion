@@ -640,15 +640,19 @@ export const VendorPanel: React.FC<Props> = ({ user, onToast }) => {
 
           {/* Resumen de totales */}
           <div className="grid grid-cols-2 gap-3">
-            <div className="bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-900 rounded-2xl p-4 shadow-sm">
-              <div className="text-xs uppercase tracking-wider text-neutral-300 dark:text-neutral-600">Total a liquidar</div>
-              <div className="text-xl sm:text-2xl font-bold font-mono mt-1">
+            <div className="bg-white dark:bg-neutral-900 border-2 border-neutral-900 dark:border-neutral-200 rounded-2xl p-4 shadow-sm">
+              <div className="text-xs uppercase font-semibold tracking-wider text-neutral-500 dark:text-neutral-400">
+                Total a liquidar
+              </div>
+              <div className="text-xl sm:text-2xl font-bold font-mono text-neutral-900 dark:text-neutral-100 mt-1">
                 {formatCOP(computed.totalAmount)}
               </div>
             </div>
-            <div className="bg-emerald-600 text-white rounded-2xl p-4 shadow-sm">
-              <div className="text-xs uppercase tracking-wider text-emerald-100">Tu ganancia</div>
-              <div className="text-xl sm:text-2xl font-bold font-mono mt-1">
+            <div className="bg-white dark:bg-neutral-900 border-2 border-neutral-900 dark:border-neutral-200 rounded-2xl p-4 shadow-sm">
+              <div className="text-xs uppercase font-semibold tracking-wider text-neutral-500 dark:text-neutral-400">
+                Tu ganancia
+              </div>
+              <div className="text-xl sm:text-2xl font-bold font-mono text-emerald-600 dark:text-emerald-400 mt-1">
                 {formatCOP(computed.totalCommission)}
               </div>
             </div>
