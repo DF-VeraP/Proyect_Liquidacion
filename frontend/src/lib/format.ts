@@ -6,6 +6,17 @@ export function formatCOP(value: number): string {
   }).format(value || 0);
 }
 
+export function formatThousands(value: number | string): string {
+  const digits = String(value ?? '').replace(/\D/g, '');
+  if (!digits) return '';
+  return Number(digits).toLocaleString('es-CO');
+}
+
+export function parseThousands(value: string): number {
+  const digits = String(value ?? '').replace(/\D/g, '');
+  return digits ? parseInt(digits, 10) : 0;
+}
+
 export function getTodayISO(): string {
   const now = new Date();
   const y = now.getFullYear();

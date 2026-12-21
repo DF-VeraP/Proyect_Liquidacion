@@ -48,14 +48,14 @@ export const ProfileView: React.FC<Props> = ({ user, onUserUpdated }) => {
   }
 
   return (
-    <div className="max-w-lg mx-auto bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-5">
-      <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
-        <div className="w-11 h-11 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center">
+    <div className="max-w-lg mx-auto bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-sm space-y-5">
+      <div className="flex items-center gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+        <div className="w-11 h-11 rounded-xl bg-teal-50 dark:bg-teal-900/40 text-teal-700 dark:text-teal-300 flex items-center justify-center">
           <UserCircle className="w-6 h-6" />
         </div>
         <div>
-          <h2 className="text-lg font-bold text-slate-900">Mis Datos Personales</h2>
-          <p className="text-xs text-slate-500">
+          <h2 className="text-lg font-bold">Mis Datos Personales</h2>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
             Actualiza tu nombre, correo electrónico o contraseña
           </p>
         </div>

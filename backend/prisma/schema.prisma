@@ -93,7 +93,6 @@ model Liquidation {
   user  User              @relation(fields: [userId], references: [id], onDelete: Cascade)
   items LiquidationItem[]
 
-  @@unique([userId, date])
   @@index([userId, date])
 }
 

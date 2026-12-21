@@ -8,19 +8,28 @@ import {
   RefreshCw,
   Unlock,
   Plus,
+  Pencil,
+  Save,
+  X,
 } from 'lucide-react';
 import { apiRequest } from '../lib/api';
-import { formatCOP, getCurrentMonthISO } from '../lib/format';
+import { formatCOP, formatThousands, getCurrentMonthISO, parseThousands } from '../lib/format';
 import { IpBlockRecord, LiquidationRecord, Product, User } from '../types';
 
-export const AdminPanel: React.FC = () => {
-  const [tab, setTab] = useState<'summary' | 'users' | 'products' | 'ips'>('summary');
-  const [message, setMessage] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+interface Props {
+  onToast: (text: string, type?: 'success' | 'error', durationMs?: number) => void;
+}
 
-  // Datos
+export const AdminPanel: React.FC<Props> = ({ onToast }) => {
+  const [tab, setTab] = useState<'summary' | 'users' | 'products' | 'ips'>('summary');
+
   const [users, setUsers] = useState<User[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
+  const [productDrafts, setProductDrafts] = useState<
+    Record<string, { price: string; commission: string }>
+  >({});
+  const [savingPrices, setSavingPrices] = useState(false);
+
   const [ipBlocks, setIpBlocks] = useState<IpBlockRecord[]>([]);
   const [liquidations, setLiquidations] = useState<LiquidationRecord[]>([]);
 
@@ -33,15 +42,17 @@ export const AdminPanel: React.FC = () => {
   const [newVendorEmail, setNewVendorEmail] = useState('');
   const [newVendorCanCount, setNewVendorCanCount] = useState(false);
 
-  // Form nuevo producto
+  // Modal editar vendedor seleccionado
+  const [editingVendor, setEditingVendor] = useState<User | null>(null);
+  const [editName, setEditName] = useState('');
+  const [editEmail, setEditEmail] = useState('');
+  const [editCanCount, setEditCanCount] = useState(false);
+  const [editActive, setEditActive] = useState(true);
+
+  // Form nuevo producto (con miles)
   const [newProdName, setNewProdName] = useState('');
   const [newProdPrice, setNewProdPrice] = useState('');
   const [newProdComm, setNewProdComm] = useState('');
-
-  function clearAlerts() {
-    setMessage(null);
-    setError(null);
-  }
 
   async function loadUsers() {
     const data = await apiRequest<{ users: User[] }>('/admin/users');
@@ -51,6 +62,14 @@ export const AdminPanel: React.FC = () => {
   async function loadProducts() {
     const data = await apiRequest<{ products: Product[] }>('/products?all=true');
     setProducts(data.products);
+    const drafts: Record<string, { price: string; commission: string }> = {};
+    for (const p of data.products) {
+      drafts[p.id] = {
+        price: formatThousands(p.price),
+        commission: formatThousands(p.commission),
+      };
+    }
+    setProductDrafts(drafts);
   }
 
   async function loadIpBlocks() {
@@ -79,9 +98,8 @@ export const AdminPanel: React.FC = () => {
 
   async function handleCreateVendor(e: React.FormEvent) {
     e.preventDefault();
-    clearAlerts();
     try {
-      const res = await apiRequest<{ message: string }>('/admin/users', {
+      await apiRequest<{ message: string }>('/admin/users', {
         method: 'POST',
         body: JSON.stringify({
           name: newVendorName,
@@ -89,84 +107,127 @@ export const AdminPanel: React.FC = () => {
           canCountCash: newVendorCanCount,
         }),
       });
-      setMessage(res.message);
+      onToast('Vendedor creado y código enviado por correo');
       setNewVendorName('');
       setNewVendorEmail('');
       setNewVendorCanCount(false);
       await loadUsers();
     } catch (err: any) {
-      setError(err.message);
+      onToast(err.message || 'Error al crear vendedor', 'error', 2200);
     }
   }
 
-  async function toggleUserField(u: User, field: 'canCountCash' | 'active') {
-    clearAlerts();
+  function openEditVendor(u: User) {
+    setEditingVendor(u);
+    setEditName(u.name);
+    setEditEmail(u.email);
+    setEditCanCount(u.canCountCash);
+    setEditActive(Boolean(u.active));
+  }
+
+  async function handleSaveVendorEdit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!editingVendor) return;
     try {
-      await apiRequest(`/admin/users/${u.id}`, {
+      await apiRequest(`/admin/users/${editingVendor.id}`, {
         method: 'PATCH',
-        body: JSON.stringify({ [field]: !u[field] }),
+        body: JSON.stringify({
+          name: editName.trim(),
+          email: editEmail.trim().toLowerCase(),
+          canCountCash: editCanCount,
+          active: editActive,
+        }),
       });
+      setEditingVendor(null);
       await loadUsers();
+      onToast('Vendedor actualizado correctamente');
     } catch (err: any) {
-      setError(err.message);
+      onToast(err.message || 'Error al actualizar vendedor', 'error', 2200);
     }
   }
 
   async function handleResendCode(userId: string) {
-    clearAlerts();
     try {
-      const res = await apiRequest<{ message: string }>(`/admin/users/${userId}/resend-code`, {
+      await apiRequest<{ message: string }>(`/admin/users/${userId}/resend-code`, {
         method: 'POST',
       });
-      setMessage(res.message);
+      onToast('Código temporal reenviado (24h)');
     } catch (err: any) {
-      setError(err.message);
+      onToast(err.message || 'Error al reenviar código', 'error', 2200);
     }
   }
 
   async function handleCreateProduct(e: React.FormEvent) {
     e.preventDefault();
-    clearAlerts();
     try {
       await apiRequest('/products', {
         method: 'POST',
         body: JSON.stringify({
-          name: newProdName,
-          price: Number(newProdPrice),
-          commission: Number(newProdComm),
+          name: newProdName.trim(),
+          price: parseThousands(newProdPrice),
+          commission: parseThousands(newProdComm),
         }),
       });
-      setMessage('Producto creado.');
+      onToast('Producto agregado al catálogo');
       setNewProdName('');
       setNewProdPrice('');
       setNewProdComm('');
       await loadProducts();
     } catch (err: any) {
-      setError(err.message);
+      onToast(err.message || 'Error al crear producto', 'error', 2200);
     }
   }
 
-  async function handleUpdateProduct(p: Product, patch: Partial<Product>) {
-    clearAlerts();
+  async function handleToggleProductActive(p: Product) {
     try {
       await apiRequest(`/products/${p.id}`, {
         method: 'PUT',
-        body: JSON.stringify(patch),
+        body: JSON.stringify({ active: !p.active }),
       });
       await loadProducts();
+      onToast(`Producto ${!p.active ? 'activado' : 'inactivado'}`);
     } catch (err: any) {
-      setError(err.message);
+      onToast(err.message || 'Error al actualizar producto', 'error', 2200);
+    }
+  }
+
+  async function handleBatchUpdatePrices() {
+    setSavingPrices(true);
+    try {
+      let updatedCount = 0;
+      for (const p of products) {
+        const draft = productDrafts[p.id];
+        if (!draft) continue;
+        const nextPrice = parseThousands(draft.price);
+        const nextComm = parseThousands(draft.commission);
+        if (nextPrice !== p.price || nextComm !== p.commission) {
+          await apiRequest(`/products/${p.id}`, {
+            method: 'PUT',
+            body: JSON.stringify({ price: nextPrice, commission: nextComm }),
+          });
+          updatedCount++;
+        }
+      }
+      await loadProducts();
+      onToast(
+        updatedCount > 0
+          ? `${updatedCount} producto(s) actualizados (fechas anteriores intactas)`
+          : 'No había cambios pendientes en los precios'
+      );
+    } catch (err: any) {
+      onToast(err.message || 'Error al actualizar precios', 'error', 2200);
+    } finally {
+      setSavingPrices(false);
     }
   }
 
   async function handleUnblockIp(id: string) {
-    clearAlerts();
     try {
       await apiRequest(`/admin/ip-blocks/${id}`, { method: 'DELETE' });
-      setMessage('IP desbloqueada.');
       await loadIpBlocks();
+      onToast('IP desbloqueada correctamente');
     } catch (err: any) {
-      setError(err.message);
+      onToast(err.message || 'Error al desbloquear IP', 'error', 2200);
     }
   }
 
@@ -174,9 +235,9 @@ export const AdminPanel: React.FC = () => {
   const totalComisiones = liquidations.reduce((s, l) => s + l.totalCommission, 0);
 
   return (
-    <div className="max-w-5xl mx-auto px-3 sm:px-4 pb-16">
+    <div className="max-w-6xl mx-auto pb-16 space-y-5">
       {/* Navegación Admin */}
-      <div className="flex flex-wrap gap-2 mb-5">
+      <div className="flex gap-2 overflow-x-auto pb-1">
         {[
           { id: 'summary', label: 'Resumen', icon: BarChart3 },
           { id: 'users', label: 'Vendedores', icon: Users },
@@ -188,14 +249,11 @@ export const AdminPanel: React.FC = () => {
             <button
               key={t.id}
               type="button"
-              onClick={() => {
-                clearAlerts();
-                setTab(t.id as any);
-              }}
-              className={`px-3.5 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 transition ${
+              onClick={() => setTab(t.id as any)}
+              className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2 whitespace-nowrap transition ${
                 tab === t.id
                   ? 'bg-teal-700 text-white shadow-sm'
-                  : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
+                  : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
               }`}
             >
               <Icon className="w-4 h-4" />
@@ -205,32 +263,27 @@ export const AdminPanel: React.FC = () => {
         })}
       </div>
 
-      {message && (
-        <div className="mb-4 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm">
-          {message}
-        </div>
-      )}
-      {error && (
-        <div className="mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">
-          {error}
-        </div>
-      )}
-
       {/* TAB: RESUMEN */}
       {tab === 'summary' && (
         <div className="space-y-4">
-          <div className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap gap-3 items-center justify-between">
-            <div className="flex flex-wrap gap-3 items-center">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="font-bold text-base">Resumen de Liquidaciones</h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Filtra por mes o por vendedor para revisar ventas y cuadres
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2 items-center">
               <input
                 type="month"
                 value={month}
                 onChange={(e) => setMonth(e.target.value)}
-                className="px-3 py-1.5 rounded-lg border border-slate-300 text-sm"
+                className="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm"
               />
               <select
                 value={filterUserId}
                 onChange={(e) => setFilterUserId(e.target.value)}
-                className="px-3 py-1.5 rounded-lg border border-slate-300 text-sm bg-white"
+                className="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm"
               >
                 <option value="">Todos los vendedores</option>
                 {users
@@ -245,23 +298,23 @@ export const AdminPanel: React.FC = () => {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="bg-teal-700 text-white rounded-2xl p-4">
+            <div className="bg-teal-700 text-white rounded-2xl p-4 shadow-sm">
               <div className="text-xs uppercase text-teal-100">Total a Liquidar</div>
-              <div className="text-2xl font-bold mt-1">{formatCOP(totalLiquidado)}</div>
+              <div className="text-2xl font-bold font-mono mt-1">{formatCOP(totalLiquidado)}</div>
             </div>
-            <div className="bg-emerald-600 text-white rounded-2xl p-4">
+            <div className="bg-emerald-600 text-white rounded-2xl p-4 shadow-sm">
               <div className="text-xs uppercase text-emerald-100">Total Comisiones</div>
-              <div className="text-2xl font-bold mt-1">{formatCOP(totalComisiones)}</div>
+              <div className="text-2xl font-bold font-mono mt-1">{formatCOP(totalComisiones)}</div>
             </div>
-            <div className="bg-white border border-slate-200 rounded-2xl p-4">
-              <div className="text-xs uppercase text-slate-500">Liquidaciones</div>
-              <div className="text-2xl font-bold text-slate-900 mt-1">{liquidations.length}</div>
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+              <div className="text-xs uppercase text-slate-500 dark:text-slate-400">Liquidaciones</div>
+              <div className="text-2xl font-bold font-mono mt-1">{liquidations.length}</div>
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl border border-slate-200 overflow-x-auto">
-            <table className="w-full text-sm text-left">
-              <thead className="bg-slate-50 border-b border-slate-200 text-slate-600">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-x-auto shadow-sm">
+            <table className="w-full text-xs sm:text-sm text-left">
+              <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400">
                 <tr>
                   <th className="px-4 py-3">Fecha</th>
                   <th className="px-4 py-3">Vendedor</th>
@@ -271,19 +324,21 @@ export const AdminPanel: React.FC = () => {
                   <th className="px-4 py-3 text-right">Cuadre</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                 {liquidations.map((l) => (
-                  <tr key={l.id || l.clientId} className="hover:bg-slate-50">
-                    <td className="px-4 py-3 font-medium">{l.date}</td>
+                  <tr key={l.id || l.clientId} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                    <td className="px-4 py-3 font-medium font-mono">{l.date}</td>
                     <td className="px-4 py-3">{l.user?.name || '-'}</td>
-                    <td className="px-4 py-3 text-right font-bold text-teal-700">
+                    <td className="px-4 py-3 text-right font-bold font-mono text-teal-700 dark:text-teal-400">
                       {formatCOP(l.totalAmount)}
                     </td>
-                    <td className="px-4 py-3 text-right text-emerald-700">
+                    <td className="px-4 py-3 text-right font-mono text-emerald-700 dark:text-emerald-400">
                       {formatCOP(l.totalCommission)}
                     </td>
-                    <td className="px-4 py-3 text-right">{formatCOP(l.totalCash)}</td>
-                    <td className="px-4 py-3 text-right font-semibold">{formatCOP(l.cashDifference)}</td>
+                    <td className="px-4 py-3 text-right font-mono">{formatCOP(l.totalCash)}</td>
+                    <td className="px-4 py-3 text-right font-semibold font-mono">
+                      {formatCOP(l.cashDifference)}
+                    </td>
                   </tr>
                 ))}
                 {liquidations.length === 0 && (
@@ -304,9 +359,9 @@ export const AdminPanel: React.FC = () => {
         <div className="space-y-4">
           <form
             onSubmit={handleCreateVendor}
-            className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3"
+            className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 space-y-3 shadow-sm"
           >
-            <h3 className="font-bold text-slate-800 flex items-center gap-2">
+            <h3 className="font-bold text-sm flex items-center gap-2">
               <UserPlus className="w-5 h-5 text-teal-600" />
               Registrar nuevo vendedor
             </h3>
@@ -317,7 +372,7 @@ export const AdminPanel: React.FC = () => {
                 placeholder="Nombre completo"
                 value={newVendorName}
                 onChange={(e) => setNewVendorName(e.target.value)}
-                className="px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                className="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"
               />
               <input
                 type="email"
@@ -325,92 +380,80 @@ export const AdminPanel: React.FC = () => {
                 placeholder="correo@vendedor.com"
                 value={newVendorEmail}
                 onChange={(e) => setNewVendorEmail(e.target.value)}
-                className="px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                className="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"
               />
-              <label className="flex items-center gap-2 text-sm text-slate-700 px-2">
+              <label className="flex items-center gap-2 text-xs sm:text-sm px-2">
                 <input
                   type="checkbox"
                   checked={newVendorCanCount}
                   onChange={(e) => setNewVendorCanCount(e.target.checked)}
-                  className="rounded text-teal-600"
+                  className="rounded accent-teal-600 w-4 h-4"
                 />
                 Permitir conteo por denominación
               </label>
             </div>
             <button
               type="submit"
-              className="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold"
+              className="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-semibold"
             >
               Crear y enviar código temporal (4 dígitos)
             </button>
           </form>
 
-          <div className="bg-white rounded-2xl border border-slate-200 overflow-x-auto">
-            <table className="w-full text-sm text-left">
-              <thead className="bg-slate-50 border-b border-slate-200 text-slate-600">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-x-auto shadow-sm">
+            <table className="w-full text-xs sm:text-sm text-left">
+              <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400">
                 <tr>
                   <th className="px-4 py-3">Nombre</th>
                   <th className="px-4 py-3">Correo</th>
-                  <th className="px-4 py-3">Rol</th>
+                  <th className="px-4 py-3">Estado</th>
                   <th className="px-4 py-3 text-center">Conteo Dinero</th>
-                  <th className="px-4 py-3 text-center">Activo</th>
                   <th className="px-4 py-3 text-right">Acciones</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
-                {users.map((u) => (
-                  <tr key={u.id}>
-                    <td className="px-4 py-3 font-medium">{u.name}</td>
-                    <td className="px-4 py-3 text-slate-600">{u.email}</td>
-                    <td className="px-4 py-3">
-                      <span
-                        className={`text-xs font-semibold px-2 py-0.5 rounded-full ${
-                          u.role === 'ADMIN'
-                            ? 'bg-purple-100 text-purple-800'
-                            : 'bg-teal-100 text-teal-800'
-                        }`}
-                      >
-                        {u.role}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-center">
-                      {u.role === 'VENDOR' ? (
-                        <input
-                          type="checkbox"
-                          checked={u.canCountCash}
-                          onChange={() => toggleUserField(u, 'canCountCash')}
-                          className="w-4 h-4 accent-teal-600 cursor-pointer"
-                        />
-                      ) : (
-                        <span className="text-xs text-slate-400">Siempre</span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3 text-center">
-                      {u.role === 'VENDOR' ? (
-                        <input
-                          type="checkbox"
-                          checked={Boolean(u.active)}
-                          onChange={() => toggleUserField(u, 'active')}
-                          className="w-4 h-4 accent-teal-600 cursor-pointer"
-                        />
-                      ) : (
-                        <span className="text-xs text-slate-400">Sí</span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      {u.role === 'VENDOR' && (
-                        <button
-                          type="button"
-                          onClick={() => handleResendCode(u.id)}
-                          className="inline-flex items-center gap-1 text-xs font-semibold text-teal-700 hover:underline"
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                {users
+                  .filter((u) => u.role === 'VENDOR')
+                  .map((u) => (
+                    <tr key={u.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                      <td className="px-4 py-3 font-semibold">{u.name}</td>
+                      <td className="px-4 py-3 text-slate-600 dark:text-slate-400">{u.email}</td>
+                      <td className="px-4 py-3">
+                        <span
+                          className={`text-xs font-semibold px-2.5 py-0.5 rounded-full ${
+                            u.active
+                              ? 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300'
+                              : 'bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-300'
+                          }`}
                         >
-                          <RefreshCw className="w-3.5 h-3.5" />
-                          Reenviar código
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                ))}
+                          {u.active ? 'Activo' : 'Inactivo'}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-center">
+                        <span className="text-xs font-medium">
+                          {u.canCountCash ? 'Permitido' : 'No'}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <div className="inline-flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => openEditVendor(u)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-teal-50 dark:bg-teal-900/40 text-teal-700 dark:text-teal-300 text-xs font-semibold hover:bg-teal-100"
+                          >
+                            <Pencil className="w-3.5 h-3.5" /> Editar
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleResendCode(u.id)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800"
+                          >
+                            <RefreshCw className="w-3.5 h-3.5" /> Código
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
               </tbody>
             </table>
           </div>
@@ -422,7 +465,7 @@ export const AdminPanel: React.FC = () => {
         <div className="space-y-4">
           <form
             onSubmit={handleCreateProduct}
-            className="bg-white rounded-2xl border border-slate-200 p-4 grid sm:grid-cols-4 gap-3"
+            className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 grid sm:grid-cols-4 gap-3 shadow-sm"
           >
             <input
               type="text"
@@ -430,25 +473,25 @@ export const AdminPanel: React.FC = () => {
               placeholder="Nombre del producto"
               value={newProdName}
               onChange={(e) => setNewProdName(e.target.value)}
-              className="px-3 py-2 rounded-xl border border-slate-300 text-sm"
+              className="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"
             />
             <input
-              type="number"
+              type="text"
+              inputMode="numeric"
               required
-              min={0}
-              placeholder="Precio empresa ($)"
+              placeholder="Precio empresa (ej. 12.550)"
               value={newProdPrice}
-              onChange={(e) => setNewProdPrice(e.target.value)}
-              className="px-3 py-2 rounded-xl border border-slate-300 text-sm"
+              onChange={(e) => setNewProdPrice(formatThousands(e.target.value))}
+              className="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-mono"
             />
             <input
-              type="number"
+              type="text"
+              inputMode="numeric"
               required
-              min={0}
-              placeholder="Comisión ($)"
+              placeholder="Comisión (ej. 1.950)"
               value={newProdComm}
-              onChange={(e) => setNewProdComm(e.target.value)}
-              className="px-3 py-2 rounded-xl border border-slate-300 text-sm"
+              onChange={(e) => setNewProdComm(formatThousands(e.target.value))}
+              className="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-mono"
             />
             <button
               type="submit"
@@ -458,9 +501,26 @@ export const AdminPanel: React.FC = () => {
             </button>
           </form>
 
-          <div className="bg-white rounded-2xl border border-slate-200 overflow-x-auto">
-            <table className="w-full text-sm text-left">
-              <thead className="bg-slate-50 border-b border-slate-200 text-slate-600">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-x-auto shadow-sm">
+            <div className="px-4 py-3 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="font-bold text-sm">Precios y Comisiones</h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Actualizar precios solo aplica a liquidaciones nuevas; las fechas anteriores conservan su valor histórico.
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={savingPrices}
+                onClick={handleBatchUpdatePrices}
+                className="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-semibold flex items-center gap-1.5 disabled:opacity-60"
+              >
+                <Save className="w-4 h-4" />
+                {savingPrices ? 'Actualizando...' : 'Actualizar precios'}
+              </button>
+            </div>
+            <table className="w-full text-xs sm:text-sm text-left">
+              <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400">
                 <tr>
                   <th className="px-4 py-3">Producto</th>
                   <th className="px-4 py-3">Precio Empresa</th>
@@ -468,42 +528,54 @@ export const AdminPanel: React.FC = () => {
                   <th className="px-4 py-3 text-center">Activo</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
-                {products.map((p) => (
-                  <tr key={p.id}>
-                    <td className="px-4 py-2.5 font-semibold">{p.name}</td>
-                    <td className="px-4 py-2.5">
-                      <input
-                        type="number"
-                        defaultValue={p.price}
-                        onBlur={(e) => {
-                          const val = Number(e.target.value);
-                          if (val !== p.price) handleUpdateProduct(p, { price: val });
-                        }}
-                        className="w-28 px-2 py-1 rounded-lg border border-slate-300"
-                      />
-                    </td>
-                    <td className="px-4 py-2.5">
-                      <input
-                        type="number"
-                        defaultValue={p.commission}
-                        onBlur={(e) => {
-                          const val = Number(e.target.value);
-                          if (val !== p.commission) handleUpdateProduct(p, { commission: val });
-                        }}
-                        className="w-28 px-2 py-1 rounded-lg border border-slate-300"
-                      />
-                    </td>
-                    <td className="px-4 py-2.5 text-center">
-                      <input
-                        type="checkbox"
-                        checked={p.active}
-                        onChange={() => handleUpdateProduct(p, { active: !p.active })}
-                        className="w-4 h-4 accent-teal-600 cursor-pointer"
-                      />
-                    </td>
-                  </tr>
-                ))}
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                {products.map((p) => {
+                  const draft = productDrafts[p.id] || {
+                    price: formatThousands(p.price),
+                    commission: formatThousands(p.commission),
+                  };
+                  return (
+                    <tr key={p.id}>
+                      <td className="px-4 py-2.5 font-semibold">{p.name}</td>
+                      <td className="px-4 py-2.5">
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          value={draft.price}
+                          onChange={(e) =>
+                            setProductDrafts((prev) => ({
+                              ...prev,
+                              [p.id]: { ...draft, price: formatThousands(e.target.value) },
+                            }))
+                          }
+                          className="w-28 px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-mono text-right"
+                        />
+                      </td>
+                      <td className="px-4 py-2.5">
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          value={draft.commission}
+                          onChange={(e) =>
+                            setProductDrafts((prev) => ({
+                              ...prev,
+                              [p.id]: { ...draft, commission: formatThousands(e.target.value) },
+                            }))
+                          }
+                          className="w-28 px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-mono text-right"
+                        />
+                      </td>
+                      <td className="px-4 py-2.5 text-center">
+                        <input
+                          type="checkbox"
+                          checked={p.active}
+                          onChange={() => handleToggleProductActive(p)}
+                          className="w-4 h-4 accent-teal-600 cursor-pointer"
+                        />
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -512,15 +584,15 @@ export const AdminPanel: React.FC = () => {
 
       {/* TAB: IPS BLOQUEADAS */}
       {tab === 'ips' && (
-        <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
-          <div className="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-            <span className="font-semibold text-sm text-slate-800">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
+          <div className="px-4 py-3 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+            <span className="font-semibold text-sm">
               IPs bloqueadas (5 intentos fallidos = 10 min)
             </span>
             <button
               type="button"
               onClick={() => loadIpBlocks()}
-              className="text-xs font-semibold text-teal-700 hover:underline flex items-center gap-1"
+              className="text-xs font-semibold text-teal-700 dark:text-teal-400 hover:underline flex items-center gap-1"
             >
               <RefreshCw className="w-3.5 h-3.5" /> Actualizar
             </button>
@@ -530,12 +602,12 @@ export const AdminPanel: React.FC = () => {
               No hay IPs bloqueadas en este momento.
             </div>
           ) : (
-            <div className="divide-y divide-slate-100">
+            <div className="divide-y divide-slate-100 dark:divide-slate-800">
               {ipBlocks.map((b) => (
-                <div key={b.id} className="p-4 flex items-center justify-between">
+                <div key={b.id} className="p-4 flex items-center justify-between gap-3">
                   <div>
-                    <div className="font-mono font-bold text-slate-900">{b.ip}</div>
-                    <div className="text-xs text-slate-500">
+                    <div className="font-mono font-bold">{b.ip}</div>
+                    <div className="text-xs text-slate-500 dark:text-slate-400">
                       Intentos fallidos: {b.failedAttempts} · Tiempo restante:{' '}
                       {Math.ceil(b.remainingSeconds / 60)} min
                     </div>
@@ -551,6 +623,84 @@ export const AdminPanel: React.FC = () => {
               ))}
             </div>
           )}
+        </div>
+      )}
+
+      {/* Modal: Editar / Inactivar vendedor seleccionado */}
+      {editingVendor && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+          <form
+            onSubmit={handleSaveVendorEdit}
+            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4"
+          >
+            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+              <h3 className="font-bold">Editar Vendedor</h3>
+              <button
+                type="button"
+                onClick={() => setEditingVendor(null)}
+                className="text-slate-400 hover:text-slate-600"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="space-y-3">
+              <div>
+                <label className="block text-xs font-semibold mb-1">Nombre completo</label>
+                <input
+                  type="text"
+                  required
+                  value={editName}
+                  onChange={(e) => setEditName(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold mb-1">Correo electrónico</label>
+                <input
+                  type="email"
+                  required
+                  value={editEmail}
+                  onChange={(e) => setEditEmail(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"
+                />
+              </div>
+              <label className="flex items-center gap-2 text-sm pt-1">
+                <input
+                  type="checkbox"
+                  checked={editCanCount}
+                  onChange={(e) => setEditCanCount(e.target.checked)}
+                  className="w-4 h-4 accent-teal-600"
+                />
+                Permitir conteo de dinero por denominación
+              </label>
+              <label className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={editActive}
+                  onChange={(e) => setEditActive(e.target.checked)}
+                  className="w-4 h-4 accent-teal-600"
+                />
+                Vendedor activo (desmarcar para inactivar)
+              </label>
+            </div>
+
+            <div className="flex gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setEditingVendor(null)}
+                className="flex-1 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-semibold"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                className="flex-1 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold"
+              >
+                Guardar cambios
+              </button>
+            </div>
+          </form>
         </div>
       )}
     </div>

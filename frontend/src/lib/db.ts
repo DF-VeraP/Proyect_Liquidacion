@@ -2,6 +2,7 @@ import Dexie, { Table } from 'dexie';
 import { LiquidationRecord, Product } from '../types';
 
 export interface LocalLiquidation extends LiquidationRecord {
+  userId: string;
   synced: boolean;
 }
 
@@ -10,10 +11,10 @@ class LiquidacionDB extends Dexie {
   liquidations!: Table<LocalLiquidation, string>;
 
   constructor() {
-    super('liquidacion_pwa_db');
+    super('liquidacion_pwa_db_v2');
     this.version(1).stores({
       products: 'id, name, sortOrder',
-      liquidations: 'date, clientId, synced',
+      liquidations: 'clientId, userId, date, synced',
     });
   }
 }

@@ -9,16 +9,23 @@ import {
   TrendingUp,
   Coins,
   Banknote,
-  CheckCircle2,
   ClipboardList,
   Plus,
   Search,
   X,
   Package,
+  Trash2,
+  RotateCcw,
 } from 'lucide-react';
 import { apiRequest } from '../lib/api';
 import { localDb } from '../lib/db';
-import { formatCOP, getCurrentMonthISO, getTodayISO } from '../lib/format';
+import {
+  formatCOP,
+  formatThousands,
+  getCurrentMonthISO,
+  getTodayISO,
+  parseThousands,
+} from '../lib/format';
 import {
   BILL_DENOMINATIONS,
   COIN_DENOMINATIONS,
@@ -30,16 +37,19 @@ import {
 
 interface Props {
   user: User;
+  onToast: (text: string, type?: 'success' | 'error', durationMs?: number) => void;
 }
 
 const DEFAULT_PRODUCT_NAMES = ['yogurt', 'jugo', 'tajadox250', 'enterox250'];
 
-export const VendorPanel: React.FC<Props> = ({ user }) => {
+export const VendorPanel: React.FC<Props> = ({ user, onToast }) => {
   const [tab, setTab] = useState<'today' | 'products' | 'history'>('today');
   const [isOnline, setIsOnline] = useState<boolean>(navigator.onLine);
   const [syncing, setSyncing] = useState(false);
   const [pendingCount, setPendingCount] = useState(0);
 
+  // Estado del formulario de venta (siempre inicia limpio con los 4 productos por defecto)
+  const [editingClientId, setEditingClientId] = useState<string | null>(null);
   const [date, setDate] = useState<string>(getTodayISO());
   const [products, setProducts] = useState<Product[]>([]);
   const [addedProductIds, setAddedProductIds] = useState<string[]>([]);
@@ -50,8 +60,8 @@ export const VendorPanel: React.FC<Props> = ({ user }) => {
   const [coins, setCoins] = useState<Record<string, number>>({});
   const [bills, setBills] = useState<Record<string, number>>({});
   const [notes, setNotes] = useState('');
-  const [statusMsg, setStatusMsg] = useState<string | null>(null);
 
+  // Estado de Meta e Historial
   const [historyMonth, setHistoryMonth] = useState<string>(getCurrentMonthISO());
   const [filterMode, setFilterMode] = useState<'last5' | 'month' | 'year' | 'date'>('last5');
   const [filterYear, setFilterYear] = useState<string>(getTodayISO().slice(0, 4));
@@ -62,9 +72,17 @@ export const VendorPanel: React.FC<Props> = ({ user }) => {
   const [goalTargetInput, setGoalTargetInput] = useState('23000000');
   const [goalDaysInput, setGoalDaysInput] = useState('25');
 
-  const canCountCash = user.role === 'ADMIN' || user.canCountCash;
+  const canCountCash = user.canCountCash;
 
-  // Escuchar cambios de conexión para sincronizar automáticamente
+  function resetFormToNewSale() {
+    setEditingClientId(null);
+    setAddedProductIds([]);
+    setQuantities({});
+    setCoins({});
+    setBills({});
+    setNotes('');
+  }
+
   useEffect(() => {
     const handleOnline = () => {
       setIsOnline(true);
@@ -80,7 +98,6 @@ export const VendorPanel: React.FC<Props> = ({ user }) => {
     };
   }, []);
 
-  // Cargar productos (online con fallback a IndexedDB offline)
   useEffect(() => {
     async function loadProducts() {
       try {
@@ -92,45 +109,25 @@ export const VendorPanel: React.FC<Props> = ({ user }) => {
           return;
         }
       } catch {
-        // Fallback a local
+        // Fallback offline
       }
       const cached = await localDb.products.orderBy('sortOrder').toArray();
       setProducts(cached);
     }
     loadProducts();
     refreshPendingCount();
-  }, []);
+  }, [user.id]);
 
-  // Cargar liquidación existente para la fecha seleccionada
-  useEffect(() => {
-    async function loadForDate() {
-      const local = await localDb.liquidations.get(date);
-      if (local) {
-        const q: Record<string, number> = {};
-        for (const item of local.items) {
-          if (item.productId) q[item.productId] = item.quantity;
-        }
-        setQuantities(q);
-        setCoins(local.coins || {});
-        setBills(local.bills || {});
-        setNotes(local.notes || '');
-      } else {
-        setQuantities({});
-        setCoins({});
-        setBills({});
-        setNotes('');
-      }
-    }
-    loadForDate();
-  }, [date]);
-
-  // Cargar historial y meta cuando cambia el filtro o pestaña
   useEffect(() => {
     loadHistoryAndGoal();
   }, [historyMonth, filterMode, filterYear, filterDate, tab, isOnline]);
 
   async function refreshPendingCount() {
-    const unsynced = await localDb.liquidations.filter((l) => !l.synced).count();
+    const unsynced = await localDb.liquidations
+      .where('userId')
+      .equals(user.id)
+      .filter((l) => !l.synced)
+      .count();
     setPendingCount(unsynced);
   }
 
@@ -138,7 +135,11 @@ export const VendorPanel: React.FC<Props> = ({ user }) => {
     if (!navigator.onLine) return;
     setSyncing(true);
     try {
-      const unsynced = await localDb.liquidations.filter((l) => !l.synced).toArray();
+      const unsynced = await localDb.liquidations
+        .where('userId')
+        .equals(user.id)
+        .filter((l) => !l.synced)
+        .toArray();
       for (const rec of unsynced) {
         await apiRequest('/liquidations/sync', {
           method: 'POST',
@@ -151,12 +152,15 @@ export const VendorPanel: React.FC<Props> = ({ user }) => {
             notes: rec.notes,
           }),
         });
-        await localDb.liquidations.update(rec.date, { synced: true });
+        await localDb.liquidations.update(rec.clientId, { synced: true });
       }
       await refreshPendingCount();
       await loadHistoryAndGoal();
-    } catch (err) {
-      console.error('Error sincronizando pendientes:', err);
+      if (unsynced.length > 0) {
+        onToast(`${unsynced.length} venta(s) sincronizada(s)`);
+      }
+    } catch {
+      onToast('Error al sincronizar pendientes', 'error');
     } finally {
       setSyncing(false);
     }
@@ -184,6 +188,7 @@ export const VendorPanel: React.FC<Props> = ({ user }) => {
         const mapped: LiquidationRecord[] = liqRes.liquidations.map((l) => ({
           id: l.id,
           clientId: l.clientId,
+          userId: l.userId,
           date: l.date,
           items: l.items,
           coins: l.coinsJson || {},
@@ -198,16 +203,22 @@ export const VendorPanel: React.FC<Props> = ({ user }) => {
           synced: true,
         }));
 
-        // Mezclar con registros locales no sincronizados
         const localUnsynced = await localDb.liquidations
-          .filter((l) => !l.synced && l.date.startsWith(historyMonth))
+          .where('userId')
+          .equals(user.id)
+          .filter((l) => {
+            if (l.synced) return false;
+            if (filterMode === 'date') return l.date === filterDate;
+            if (filterMode === 'year') return l.date.startsWith(filterYear);
+            return l.date.startsWith(historyMonth);
+          })
           .toArray();
 
-        const byDate = new Map<string, LiquidationRecord>();
-        for (const r of mapped) byDate.set(r.date, r);
-        for (const r of localUnsynced) byDate.set(r.date, r);
+        const byClient = new Map<string, LiquidationRecord>();
+        for (const r of mapped) byClient.set(r.clientId, r);
+        for (const r of localUnsynced) byClient.set(r.clientId, r);
 
-        setHistory(Array.from(byDate.values()).sort((a, b) => b.date.localeCompare(a.date)));
+        setHistory(Array.from(byClient.values()).sort((a, b) => b.date.localeCompare(a.date)));
         setGoal(goalRes.goal);
         if (goalRes.goal) {
           setGoalTargetInput(String(goalRes.goal.targetAmount || 23000000));
@@ -220,7 +231,13 @@ export const VendorPanel: React.FC<Props> = ({ user }) => {
     }
 
     const localList = await localDb.liquidations
-      .filter((l) => l.date.startsWith(historyMonth))
+      .where('userId')
+      .equals(user.id)
+      .filter((l) => {
+        if (filterMode === 'date') return l.date === filterDate;
+        if (filterMode === 'year') return l.date.startsWith(filterYear);
+        return l.date.startsWith(historyMonth);
+      })
       .toArray();
     setHistory(localList.sort((a, b) => b.date.localeCompare(a.date)));
   }
@@ -229,10 +246,9 @@ export const VendorPanel: React.FC<Props> = ({ user }) => {
     return products.filter(
       (p) =>
         DEFAULT_PRODUCT_NAMES.includes(p.name.toLowerCase()) ||
-        addedProductIds.includes(p.id) ||
-        (quantities[p.id] || 0) > 0
+        addedProductIds.includes(p.id)
     );
-  }, [products, addedProductIds, quantities]);
+  }, [products, addedProductIds]);
 
   const availableToAdd = useMemo(() => {
     const visibleSet = new Set(visibleProducts.map((p) => p.id));
@@ -241,6 +257,38 @@ export const VendorPanel: React.FC<Props> = ({ user }) => {
       (p) => !visibleSet.has(p.id) && (q === '' || p.name.toLowerCase().includes(q))
     );
   }, [products, visibleProducts, searchQuery]);
+
+  function handleRemoveExtraProduct(productId: string) {
+    setAddedProductIds((prev) => prev.filter((id) => id !== productId));
+    setQuantities((prev) => {
+      const next = { ...prev };
+      delete next[productId];
+      return next;
+    });
+  }
+
+  function handleLoadSaleForEdit(rec: LiquidationRecord) {
+    setEditingClientId(rec.clientId);
+    setDate(rec.date);
+    const q: Record<string, number> = {};
+    const extras: string[] = [];
+    for (const item of rec.items) {
+      if (item.productId) {
+        q[item.productId] = item.quantity;
+        const prod = products.find((p) => p.id === item.productId);
+        if (prod && !DEFAULT_PRODUCT_NAMES.includes(prod.name.toLowerCase())) {
+          extras.push(prod.id);
+        }
+      }
+    }
+    setAddedProductIds(extras);
+    setQuantities(q);
+    setCoins(rec.coins || {});
+    setBills(rec.bills || {});
+    setNotes(rec.notes || '');
+    setSelectedDay(null);
+    setTab('today');
+  }
 
   async function handleSaveMyGoal(e: React.FormEvent) {
     e.preventDefault();
@@ -251,21 +299,21 @@ export const VendorPanel: React.FC<Props> = ({ user }) => {
         body: JSON.stringify({
           year: Number(yStr),
           month: Number(mStr),
-          targetAmount: Math.max(0, Number(goalTargetInput) || 0),
+          targetAmount: parseThousands(goalTargetInput),
           workingDays: Math.min(31, Math.max(1, Number(goalDaysInput) || 1)),
         }),
       });
       await loadHistoryAndGoal();
-      setStatusMsg('Meta mensual y días hábiles actualizados.');
+      onToast('Meta y días hábiles actualizados');
     } catch {
-      setStatusMsg('No se pudo actualizar la meta (requiere conexión).');
+      onToast('No se pudo actualizar la meta (requiere conexión)', 'error');
     }
   }
 
   const computed = useMemo(() => {
     let totalAmount = 0;
     let totalCommission = 0;
-    const items = products.map((p) => {
+    const items = visibleProducts.map((p) => {
       const qty = Math.max(0, Number(quantities[p.id] || 0));
       const subtotal = qty * p.price;
       const commissionSubtotal = qty * p.commission;
@@ -288,17 +336,21 @@ export const VendorPanel: React.FC<Props> = ({ user }) => {
     const cashDifference = totalCash - totalAmount;
 
     return { items, totalAmount, totalCommission, totalCoins, totalBills, totalCash, cashDifference };
-  }, [products, quantities, coins, bills]);
+  }, [visibleProducts, quantities, coins, bills]);
 
   async function handleSave() {
-    setStatusMsg(null);
-    const existingLocal = await localDb.liquidations.get(date);
-    const clientId = existingLocal?.clientId || `${user.id}-${date}-${Date.now()}`;
+    const activeItems = computed.items.filter((i) => i.quantity > 0);
+    if (activeItems.length === 0) {
+      onToast('Agrega al menos 1 producto antes de guardar', 'error');
+      return;
+    }
 
-    const record: LiquidationRecord & { synced: boolean } = {
+    const clientId = editingClientId || `${user.id}-${date}-${Date.now()}`;
+    const record = {
       clientId,
+      userId: user.id,
       date,
-      items: computed.items.filter((i) => i.quantity > 0),
+      items: activeItems,
       coins: canCountCash ? coins : {},
       bills: canCountCash ? bills : {},
       totalAmount: computed.totalAmount,
@@ -311,11 +363,10 @@ export const VendorPanel: React.FC<Props> = ({ user }) => {
       synced: false,
     };
 
-    // 1. Guardar siempre primero en IndexedDB (Offline-first)
     await localDb.liquidations.put(record);
     await refreshPendingCount();
 
-    // 2. Si hay internet, sincronizar inmediatamente con el VPS
+    let syncedNow = false;
     if (navigator.onLine) {
       try {
         await apiRequest('/liquidations/sync', {
@@ -329,17 +380,22 @@ export const VendorPanel: React.FC<Props> = ({ user }) => {
             notes: record.notes,
           }),
         });
-        await localDb.liquidations.update(date, { synced: true });
+        await localDb.liquidations.update(clientId, { synced: true });
         await refreshPendingCount();
-        setStatusMsg('Liquidación guardada y sincronizada con el servidor.');
+        syncedNow = true;
         loadHistoryAndGoal();
-        return;
       } catch {
-        // Queda pendiente para sincronizar luego
+        // Queda pendiente offline
       }
     }
 
-    setStatusMsg('Guardado en modo offline. Se sincronizará automáticamente al volver internet.');
+    // Autoborrado inmediato y dejar los 4 productos por defecto
+    resetFormToNewSale();
+    onToast(
+      syncedNow ? 'Venta guardada correctamente' : 'Guardado offline (pendiente sincronizar)',
+      'success',
+      1400
+    );
   }
 
   function handleCopyWhatsApp() {
@@ -361,23 +417,23 @@ export const VendorPanel: React.FC<Props> = ({ user }) => {
     }
 
     navigator.clipboard.writeText(lines.join('\n'));
-    setStatusMsg('Resumen copiado al portapapeles para pegar en WhatsApp.');
+    onToast('Resumen copiado para WhatsApp', 'success', 1400);
   }
 
   return (
-    <div className="max-w-3xl mx-auto px-3 sm:px-4 pb-24">
+    <div className="max-w-4xl mx-auto pb-20">
       {/* Barra de estado Online/Offline */}
-      <div className="flex items-center justify-between bg-white rounded-xl border border-slate-200 px-3.5 py-2.5 mb-4 shadow-sm">
-        <div className="flex items-center gap-2 text-sm font-medium">
+      <div className="flex items-center justify-between bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 mb-4 shadow-sm">
+        <div className="flex items-center gap-2 text-xs sm:text-sm font-medium">
           {isOnline ? (
             <>
               <Wifi className="w-4 h-4 text-emerald-600" />
-              <span className="text-emerald-700">En línea</span>
+              <span className="text-emerald-700 dark:text-emerald-400">En línea</span>
             </>
           ) : (
             <>
               <WifiOff className="w-4 h-4 text-amber-600" />
-              <span className="text-amber-700">Modo Offline (guardando local)</span>
+              <span className="text-amber-700 dark:text-amber-400">Modo Offline</span>
             </>
           )}
         </div>
@@ -387,7 +443,7 @@ export const VendorPanel: React.FC<Props> = ({ user }) => {
             type="button"
             onClick={syncPending}
             disabled={!isOnline || syncing}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-amber-100 text-amber-800 hover:bg-amber-200 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-200 hover:bg-amber-200 disabled:opacity-50"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin' : ''}`} />
             {pendingCount} pendiente(s)
@@ -396,44 +452,69 @@ export const VendorPanel: React.FC<Props> = ({ user }) => {
       </div>
 
       {/* Tabs */}
-      <div className="grid grid-cols-3 gap-2 bg-slate-200/70 p-1 rounded-xl mb-4">
+      <div className="grid grid-cols-3 gap-1.5 bg-slate-200/70 dark:bg-slate-800 p-1 rounded-xl mb-4">
         <button
           type="button"
           onClick={() => setTab('today')}
           className={`py-2 rounded-lg text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition ${
-            tab === 'today' ? 'bg-white text-teal-700 shadow-sm' : 'text-slate-600'
+            tab === 'today'
+              ? 'bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-400 shadow-sm'
+              : 'text-slate-600 dark:text-slate-400'
           }`}
         >
-          <ClipboardList className="w-4 h-4" />
-          Liquidar Día
+          <ClipboardList className="w-4 h-4 shrink-0" />
+          <span className="truncate">Liquidar</span>
         </button>
         <button
           type="button"
           onClick={() => setTab('products')}
           className={`py-2 rounded-lg text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition ${
-            tab === 'products' ? 'bg-white text-teal-700 shadow-sm' : 'text-slate-600'
+            tab === 'products'
+              ? 'bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-400 shadow-sm'
+              : 'text-slate-600 dark:text-slate-400'
           }`}
         >
-          <Package className="w-4 h-4" />
-          Productos
+          <Package className="w-4 h-4 shrink-0" />
+          <span className="truncate">Productos</span>
         </button>
         <button
           type="button"
           onClick={() => setTab('history')}
           className={`py-2 rounded-lg text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition ${
-            tab === 'history' ? 'bg-white text-teal-700 shadow-sm' : 'text-slate-600'
+            tab === 'history'
+              ? 'bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-400 shadow-sm'
+              : 'text-slate-600 dark:text-slate-400'
           }`}
         >
-          <TrendingUp className="w-4 h-4" />
-          Meta e Historial
+          <TrendingUp className="w-4 h-4 shrink-0" />
+          <span className="truncate">Historial</span>
         </button>
       </div>
 
       {tab === 'today' ? (
         <div className="space-y-4">
+          {/* Banner si está editando una venta del historial */}
+          {editingClientId && (
+            <div className="bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-800 rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+              <span className="font-semibold text-amber-900 dark:text-amber-200">
+                Editando venta del {date}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  resetFormToNewSale();
+                  setDate(getTodayISO());
+                }}
+                className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-white dark:bg-slate-800 border border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-200 font-semibold text-xs"
+              >
+                <RotateCcw className="w-3.5 h-3.5" /> Nueva venta
+              </button>
+            </div>
+          )}
+
           {/* Selector de fecha */}
-          <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2 text-slate-700 font-semibold">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3.5 sm:p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2 text-slate-700 dark:text-slate-200 font-semibold text-sm">
               <Calendar className="w-5 h-5 text-teal-600" />
               <span>Fecha de liquidación</span>
             </div>
@@ -444,7 +525,7 @@ export const VendorPanel: React.FC<Props> = ({ user }) => {
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
                   date === getTodayISO()
                     ? 'bg-teal-600 text-white'
-                    : 'bg-teal-50 text-teal-700 hover:bg-teal-100'
+                    : 'bg-teal-50 dark:bg-teal-900/40 text-teal-700 dark:text-teal-300 hover:bg-teal-100'
                 }`}
               >
                 Hoy
@@ -453,22 +534,17 @@ export const VendorPanel: React.FC<Props> = ({ user }) => {
                 type="date"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                className="px-3 py-1.5 rounded-lg border border-slate-300 text-sm font-medium focus:ring-2 focus:ring-teal-500 outline-none"
+                className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-medium focus:ring-2 focus:ring-teal-500 outline-none"
               />
             </div>
           </div>
 
-          {statusMsg && (
-            <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 shrink-0" />
-              <span>{statusMsg}</span>
-            </div>
-          )}
-
-          {/* Lista de productos (4 por defecto + botón agregar otro) */}
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-            <div className="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
-              <span className="font-semibold text-slate-800 text-sm">Productos sacados hoy</span>
+          {/* Lista de productos (4 por defecto + botón agregar otro + eliminar extra) */}
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+            <div className="px-4 py-3 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+              <span className="font-semibold text-slate-800 dark:text-slate-100 text-sm">
+                Productos sacados
+              </span>
               <button
                 type="button"
                 onClick={() => {
@@ -481,21 +557,36 @@ export const VendorPanel: React.FC<Props> = ({ user }) => {
                 Agregar otro producto
               </button>
             </div>
-            <div className="divide-y divide-slate-100 max-h-[340px] overflow-y-auto">
+            <div className="divide-y divide-slate-100 dark:divide-slate-800 max-h-[340px] overflow-y-auto">
               {visibleProducts.map((p) => {
                 const qty = quantities[p.id] || 0;
                 const sub = qty * p.price;
                 const comm = qty * p.commission;
+                const isDefault = DEFAULT_PRODUCT_NAMES.includes(p.name.toLowerCase());
                 return (
-                  <div key={p.id} className="p-3.5 flex flex-wrap items-center justify-between gap-3">
-                    <div className="min-w-[140px]">
-                      <div className="font-semibold text-slate-900">{p.name}</div>
-                      <div className="text-xs text-slate-500">
-                        Precio: {formatCOP(p.price)} · Com: {formatCOP(p.commission)}
+                  <div key={p.id} className="p-3.5 flex flex-wrap items-center justify-between gap-2">
+                    <div className="min-w-[130px] flex items-center gap-2">
+                      {!isDefault && (
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveExtraProduct(p.id)}
+                          className="p-1.5 rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-900/30"
+                          title="Quitar producto de esta venta"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      )}
+                      <div>
+                        <div className="font-semibold text-slate-900 dark:text-slate-100 text-sm">
+                          {p.name}
+                        </div>
+                        <div className="text-xs text-slate-500 dark:text-slate-400">
+                          {formatCOP(p.price)} · Com: {formatCOP(p.commission)}
+                        </div>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1.5">
                       <button
                         type="button"
                         onClick={() =>
@@ -504,7 +595,7 @@ export const VendorPanel: React.FC<Props> = ({ user }) => {
                             [p.id]: Math.max(0, (prev[p.id] || 0) - 1),
                           }))
                         }
-                        className="w-9 h-9 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-700"
+                        className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-bold"
                       >
                         -
                       </button>
@@ -520,7 +611,7 @@ export const VendorPanel: React.FC<Props> = ({ user }) => {
                             [p.id]: Math.max(0, parseInt(e.target.value || '0', 10) || 0),
                           }))
                         }
-                        className="w-16 text-center py-1.5 rounded-lg border border-slate-300 font-semibold focus:ring-2 focus:ring-teal-500 outline-none"
+                        className="w-14 text-center py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-semibold text-sm focus:ring-2 focus:ring-teal-500 outline-none"
                       />
                       <button
                         type="button"
@@ -530,15 +621,19 @@ export const VendorPanel: React.FC<Props> = ({ user }) => {
                             [p.id]: (prev[p.id] || 0) + 1,
                           }))
                         }
-                        className="w-9 h-9 rounded-lg bg-teal-50 hover:bg-teal-100 font-bold text-teal-700"
+                        className="w-8 h-8 rounded-lg bg-teal-50 dark:bg-teal-900/40 hover:bg-teal-100 font-bold text-teal-700 dark:text-teal-300"
                       >
                         +
                       </button>
                     </div>
 
-                    <div className="text-right min-w-[110px]">
-                      <div className="font-bold text-slate-900 text-sm">{formatCOP(sub)}</div>
-                      <div className="text-xs text-emerald-600 font-medium">+{formatCOP(comm)}</div>
+                    <div className="text-right min-w-[95px]">
+                      <div className="font-bold text-slate-900 dark:text-slate-100 text-sm font-mono">
+                        {formatCOP(sub)}
+                      </div>
+                      <div className="text-xs text-emerald-600 dark:text-emerald-400 font-medium font-mono">
+                        +{formatCOP(comm)}
+                      </div>
                     </div>
                   </div>
                 );
@@ -550,124 +645,122 @@ export const VendorPanel: React.FC<Props> = ({ user }) => {
           <div className="grid grid-cols-2 gap-3">
             <div className="bg-teal-700 text-white rounded-2xl p-4 shadow-sm">
               <div className="text-xs uppercase tracking-wider text-teal-100">Total a liquidar</div>
-              <div className="text-2xl font-bold mt-1">{formatCOP(computed.totalAmount)}</div>
+              <div className="text-xl sm:text-2xl font-bold font-mono mt-1">
+                {formatCOP(computed.totalAmount)}
+              </div>
             </div>
             <div className="bg-emerald-600 text-white rounded-2xl p-4 shadow-sm">
-              <div className="text-xs uppercase tracking-wider text-emerald-100">Tu ganancia (comisión)</div>
-              <div className="text-2xl font-bold mt-1">{formatCOP(computed.totalCommission)}</div>
+              <div className="text-xs uppercase tracking-wider text-emerald-100">Tu ganancia</div>
+              <div className="text-xl sm:text-2xl font-bold font-mono mt-1">
+                {formatCOP(computed.totalCommission)}
+              </div>
             </div>
           </div>
 
-          {/* Conteo de dinero por denominación (solo si tiene permiso) */}
+          {/* Conteo de dinero por denominación (con formato de miles 1.000) */}
           {canCountCash && (
-            <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-4">
-              <div className="flex items-center justify-between">
-                <h3 className="font-bold text-slate-800 flex items-center gap-2">
-                  <Banknote className="w-5 h-5 text-teal-600" />
-                  Conteo de dinero por denominación (valor total)
-                </h3>
-              </div>
+            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-4">
+              <h3 className="font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2 text-sm">
+                <Banknote className="w-5 h-5 text-teal-600" />
+                Conteo de dinero por denominación (valor total)
+              </h3>
 
               <div className="grid sm:grid-cols-2 gap-4">
                 {/* Monedas */}
-                <div className="bg-slate-50 rounded-xl p-3 space-y-2">
-                  <div className="text-xs font-bold uppercase text-slate-500 flex items-center gap-1.5">
+                <div className="bg-slate-50 dark:bg-slate-800/50 rounded-xl p-3 space-y-2">
+                  <div className="text-xs font-bold uppercase text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
                     <Coins className="w-4 h-4" /> Monedas
                   </div>
                   {COIN_DENOMINATIONS.map((den) => (
                     <div key={den} className="flex items-center justify-between gap-2">
-                      <span className="text-sm font-medium text-slate-700">{formatCOP(Number(den))}</span>
+                      <span className="text-sm font-medium">{formatCOP(Number(den))}</span>
                       <input
-                        type="number"
-                        min={0}
-                        step={Number(den)}
+                        type="text"
                         inputMode="numeric"
                         placeholder="0"
-                        value={coins[den] ? coins[den] : ''}
+                        value={coins[den] ? formatThousands(coins[den]) : ''}
                         onChange={(e) =>
                           setCoins((prev) => ({
                             ...prev,
-                            [den]: Math.max(0, parseInt(e.target.value || '0', 10) || 0),
+                            [den]: parseThousands(e.target.value),
                           }))
                         }
-                        className="w-32 text-right px-2.5 py-1.5 rounded-lg border border-slate-300 text-sm bg-white"
+                        className="w-32 text-right px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-sm font-mono bg-white dark:bg-slate-900"
                       />
                     </div>
                   ))}
-                  <div className="pt-2 border-t border-slate-200 flex justify-between text-sm font-bold">
-                    <span>SubTotal Monedas</span>
+                  <div className="pt-2 border-t border-slate-200 dark:border-slate-700 flex justify-between text-sm font-bold font-mono">
+                    <span className="font-sans">SubTotal Monedas</span>
                     <span>{formatCOP(computed.totalCoins)}</span>
                   </div>
                 </div>
 
                 {/* Billetes */}
-                <div className="bg-slate-50 rounded-xl p-3 space-y-2">
-                  <div className="text-xs font-bold uppercase text-slate-500 flex items-center gap-1.5">
+                <div className="bg-slate-50 dark:bg-slate-800/50 rounded-xl p-3 space-y-2">
+                  <div className="text-xs font-bold uppercase text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
                     <Banknote className="w-4 h-4" /> Billetes
                   </div>
                   {BILL_DENOMINATIONS.map((den) => (
                     <div key={den} className="flex items-center justify-between gap-2">
-                      <span className="text-sm font-medium text-slate-700">{formatCOP(Number(den))}</span>
+                      <span className="text-sm font-medium">{formatCOP(Number(den))}</span>
                       <input
-                        type="number"
-                        min={0}
-                        step={Number(den)}
+                        type="text"
                         inputMode="numeric"
                         placeholder="0"
-                        value={bills[den] ? bills[den] : ''}
+                        value={bills[den] ? formatThousands(bills[den]) : ''}
                         onChange={(e) =>
                           setBills((prev) => ({
                             ...prev,
-                            [den]: Math.max(0, parseInt(e.target.value || '0', 10) || 0),
+                            [den]: parseThousands(e.target.value),
                           }))
                         }
-                        className="w-32 text-right px-2.5 py-1.5 rounded-lg border border-slate-300 text-sm bg-white"
+                        className="w-32 text-right px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-sm font-mono bg-white dark:bg-slate-900"
                       />
                     </div>
                   ))}
-                  <div className="pt-2 border-t border-slate-200 flex justify-between text-sm font-bold">
-                    <span>SubTotal Billetes</span>
+                  <div className="pt-2 border-t border-slate-200 dark:border-slate-700 flex justify-between text-sm font-bold font-mono">
+                    <span className="font-sans">SubTotal Billetes</span>
                     <span>{formatCOP(computed.totalBills)}</span>
                   </div>
                 </div>
               </div>
 
               {/* Cuadre */}
-              <div className="grid grid-cols-2 gap-3 pt-2">
-                <div className="p-3 rounded-xl bg-slate-100">
-                  <div className="text-xs text-slate-500">Total Dinero Contado</div>
-                  <div className="text-lg font-bold text-slate-900">{formatCOP(computed.totalCash)}</div>
+              <div className="grid grid-cols-2 gap-3 pt-1">
+                <div className="p-3 rounded-xl bg-slate-100 dark:bg-slate-800">
+                  <div className="text-xs text-slate-500 dark:text-slate-400">Total Dinero</div>
+                  <div className="text-lg font-bold font-mono">{formatCOP(computed.totalCash)}</div>
                 </div>
                 <div
                   className={`p-3 rounded-xl ${
                     computed.cashDifference === 0
-                      ? 'bg-emerald-50 text-emerald-800'
+                      ? 'bg-emerald-50 dark:bg-emerald-900/30 text-emerald-800 dark:text-emerald-300'
                       : computed.cashDifference > 0
-                      ? 'bg-sky-50 text-sky-800'
-                      : 'bg-red-50 text-red-800'
+                      ? 'bg-sky-50 dark:bg-sky-900/30 text-sky-800 dark:text-sky-300'
+                      : 'bg-red-50 dark:bg-red-900/30 text-red-800 dark:text-red-300'
                   }`}
                 >
                   <div className="text-xs opacity-80">Diferencia (Cuadre)</div>
-                  <div className="text-lg font-bold">{formatCOP(computed.cashDifference)}</div>
+                  <div className="text-lg font-bold font-mono">{formatCOP(computed.cashDifference)}</div>
                 </div>
               </div>
             </div>
           )}
 
           {/* Botones de acción */}
-          <div className="flex gap-3">
+          <div className="flex gap-2.5">
             <button
               type="button"
               onClick={handleSave}
               className="flex-1 py-3.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold flex items-center justify-center gap-2 shadow-md"
             >
               <Save className="w-5 h-5" />
-              Guardar Liquidación
+              {editingClientId ? 'Guardar Cambios' : 'Guardar Venta'}
             </button>
             <button
               type="button"
               onClick={handleCopyWhatsApp}
-              className="px-4 py-3.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-semibold flex items-center gap-2"
+              className="px-4 py-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 font-semibold flex items-center gap-2"
               title="Copiar resumen para WhatsApp"
             >
               <Copy className="w-5 h-5" />
@@ -677,11 +770,11 @@ export const VendorPanel: React.FC<Props> = ({ user }) => {
         </div>
       ) : tab === 'products' ? (
         /* Pestaña Lista de Productos */
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
-          <div className="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-x-auto">
+          <div className="px-4 py-3 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h3 className="font-bold text-slate-800 text-sm">Lista de Productos</h3>
-              <p className="text-xs text-slate-500">
+              <h3 className="font-bold text-sm">Lista de Productos</h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 Valor de tienda = Precio empresa + Comisión
               </p>
             </div>
@@ -692,21 +785,21 @@ export const VendorPanel: React.FC<Props> = ({ user }) => {
                 value={catalogSearch}
                 onChange={(e) => setCatalogSearch(e.target.value)}
                 placeholder="Buscar producto..."
-                className="w-full pl-9 pr-3 py-1.5 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-teal-500 outline-none"
+                className="w-full pl-9 pr-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 text-sm bg-white dark:bg-slate-900 focus:ring-2 focus:ring-teal-500 outline-none"
               />
             </div>
           </div>
-          <table className="w-full text-sm text-left">
-            <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 text-xs">
+          <table className="w-full text-xs sm:text-sm text-left">
+            <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 text-xs">
               <tr>
                 <th className="px-3 py-2.5 text-center">#</th>
-                <th className="px-3 py-2.5">Producto / Descripción</th>
+                <th className="px-3 py-2.5">Producto</th>
                 <th className="px-3 py-2.5 text-right">Precio</th>
                 <th className="px-3 py-2.5 text-right">Comisión</th>
-                <th className="px-3 py-2.5 text-right">Valor de Tienda</th>
+                <th className="px-3 py-2.5 text-right">Valor Tienda</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
               {products
                 .filter((p) =>
                   catalogSearch.trim() === ''
@@ -714,14 +807,14 @@ export const VendorPanel: React.FC<Props> = ({ user }) => {
                     : p.name.toLowerCase().includes(catalogSearch.trim().toLowerCase())
                 )
                 .map((p, idx) => (
-                  <tr key={p.id} className="hover:bg-slate-50">
+                  <tr key={p.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
                     <td className="px-3 py-2.5 text-center text-slate-500 font-mono">{idx + 1}</td>
-                    <td className="px-3 py-2.5 font-semibold text-slate-900">{p.name}</td>
+                    <td className="px-3 py-2.5 font-semibold">{p.name}</td>
                     <td className="px-3 py-2.5 text-right font-mono">{formatCOP(p.price)}</td>
-                    <td className="px-3 py-2.5 text-right font-mono text-emerald-700">
+                    <td className="px-3 py-2.5 text-right font-mono text-emerald-700 dark:text-emerald-400">
                       {formatCOP(p.commission)}
                     </td>
-                    <td className="px-3 py-2.5 text-right font-mono font-bold text-teal-700">
+                    <td className="px-3 py-2.5 text-right font-mono font-bold text-teal-700 dark:text-teal-400">
                       {formatCOP(p.price + p.commission)}
                     </td>
                   </tr>
@@ -732,51 +825,51 @@ export const VendorPanel: React.FC<Props> = ({ user }) => {
       ) : (
         /* Pestaña Meta e Historial */
         <div className="space-y-4">
-          <div className="bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between">
-            <span className="font-semibold text-slate-700">Mes</span>
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex items-center justify-between">
+            <span className="font-semibold text-sm">Mes de la meta</span>
             <input
               type="month"
               value={historyMonth}
               onChange={(e) => setHistoryMonth(e.target.value)}
-              className="px-3 py-1.5 rounded-lg border border-slate-300 text-sm font-medium"
+              className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-medium"
             />
           </div>
 
           {goal && (
             <form
               onSubmit={handleSaveMyGoal}
-              className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3"
+              className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-3"
             >
               <div className="flex justify-between items-center">
-                <h3 className="font-bold text-slate-800">Mi Meta Mensual (Editable)</h3>
-                <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-teal-50 text-teal-700">
+                <h3 className="font-bold text-sm">Mi Meta Mensual (Editable)</h3>
+                <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-teal-50 dark:bg-teal-900/40 text-teal-700 dark:text-teal-300">
                   {goal.daysWorked} / {goal.workingDays} días
                 </span>
               </div>
               <div className="grid sm:grid-cols-3 gap-2.5 items-end">
                 <div>
-                  <label className="block text-xs font-medium text-slate-600 mb-1">Meta del mes ($)</label>
+                  <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
+                    Meta del mes ($)
+                  </label>
                   <input
                     type="text"
                     inputMode="numeric"
-                    value={
-                      goalTargetInput
-                        ? Number(goalTargetInput.replace(/\D/g, '') || 0).toLocaleString('es-CO')
-                        : ''
-                    }
+                    value={formatThousands(goalTargetInput)}
                     onChange={(e) => setGoalTargetInput(e.target.value.replace(/\D/g, ''))}
-                    className="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-sm font-mono font-medium"
+                    className="w-full px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-mono font-medium"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-600 mb-1">Días hábiles</label>
+                  <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
+                    Días hábiles
+                  </label>
                   <input
                     type="number"
                     min={1}
                     max={31}
                     value={goalDaysInput}
                     onChange={(e) => setGoalDaysInput(e.target.value)}
-                    className="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-sm font-medium"
+                    className="w-full px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-medium"
                   />
                 </div>
                 <button
@@ -786,36 +879,42 @@ export const VendorPanel: React.FC<Props> = ({ user }) => {
                   Actualizar Meta
                 </button>
               </div>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm pt-1">
-                <div className="p-3 rounded-xl bg-slate-50">
-                  <div className="text-xs text-slate-500">Meta</div>
-                  <div className="font-bold text-slate-900">{formatCOP(goal.targetAmount)}</div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-sm pt-1">
+                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800">
+                  <div className="text-xs text-slate-500 dark:text-slate-400">Meta</div>
+                  <div className="font-bold font-mono">{formatCOP(goal.targetAmount)}</div>
                 </div>
-                <div className="p-3 rounded-xl bg-slate-50">
-                  <div className="text-xs text-slate-500">Acumulado</div>
-                  <div className="font-bold text-teal-700">{formatCOP(goal.accumulatedSales)}</div>
+                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800">
+                  <div className="text-xs text-slate-500 dark:text-slate-400">Acumulado</div>
+                  <div className="font-bold font-mono text-teal-700 dark:text-teal-400">
+                    {formatCOP(goal.accumulatedSales)}
+                  </div>
                 </div>
-                <div className="p-3 rounded-xl bg-slate-50">
-                  <div className="text-xs text-slate-500">Ganancia Mes</div>
-                  <div className="font-bold text-emerald-700">{formatCOP(goal.accumulatedCommission)}</div>
+                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800">
+                  <div className="text-xs text-slate-500 dark:text-slate-400">Ganancia Mes</div>
+                  <div className="font-bold font-mono text-emerald-700 dark:text-emerald-400">
+                    {formatCOP(goal.accumulatedCommission)}
+                  </div>
                 </div>
-                <div className="p-3 rounded-xl bg-amber-50">
-                  <div className="text-xs text-amber-700">Prom. diario necesario</div>
-                  <div className="font-bold text-amber-900">{formatCOP(goal.dailyAverageNeeded)}</div>
+                <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-900/30">
+                  <div className="text-xs text-amber-700 dark:text-amber-300">Prom. diario</div>
+                  <div className="font-bold font-mono text-amber-900 dark:text-amber-200">
+                    {formatCOP(goal.dailyAverageNeeded)}
+                  </div>
                 </div>
               </div>
             </form>
           )}
 
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-            <div className="p-4 bg-slate-50 border-b border-slate-200 space-y-3">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+            <div className="p-4 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-semibold text-sm text-slate-800">Historial de Ventas</span>
+                <span className="font-semibold text-sm">Historial de Ventas</span>
                 <div className="flex flex-wrap items-center gap-2">
                   <select
                     value={filterMode}
                     onChange={(e) => setFilterMode(e.target.value as any)}
-                    className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold bg-white"
+                    className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-semibold bg-white dark:bg-slate-900"
                   >
                     <option value="last5">Últimos 5 días</option>
                     <option value="month">Este mes</option>
@@ -829,7 +928,7 @@ export const VendorPanel: React.FC<Props> = ({ user }) => {
                       max={2100}
                       value={filterYear}
                       onChange={(e) => setFilterYear(e.target.value)}
-                      className="w-24 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-mono bg-white"
+                      className="w-24 px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-mono bg-white dark:bg-slate-900"
                     />
                   )}
                   {filterMode === 'date' && (
@@ -837,26 +936,33 @@ export const VendorPanel: React.FC<Props> = ({ user }) => {
                       type="date"
                       value={filterDate}
                       onChange={(e) => setFilterDate(e.target.value)}
-                      className="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-mono bg-white"
+                      className="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-mono bg-white dark:bg-slate-900"
                     />
                   )}
                 </div>
               </div>
 
-              {/* Sumatorias según el filtro */}
               {(() => {
                 const visibleList = filterMode === 'last5' ? history.slice(0, 5) : history;
                 const sumSales = visibleList.reduce((s, r) => s + r.totalAmount, 0);
                 const sumComm = visibleList.reduce((s, r) => s + r.totalCommission, 0);
                 return (
                   <div className="grid grid-cols-2 gap-2.5">
-                    <div className="p-3 rounded-xl bg-white border border-slate-200">
-                      <div className="text-xs text-slate-500">Sumatoria Ventas (filtro)</div>
-                      <div className="text-base font-bold font-mono text-teal-700">{formatCOP(sumSales)}</div>
+                    <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                      <div className="text-xs text-slate-500 dark:text-slate-400">
+                        Sumatoria Ventas (filtro)
+                      </div>
+                      <div className="text-base font-bold font-mono text-teal-700 dark:text-teal-400">
+                        {formatCOP(sumSales)}
+                      </div>
                     </div>
-                    <div className="p-3 rounded-xl bg-white border border-slate-200">
-                      <div className="text-xs text-slate-500">Sumatoria Ganancia (filtro)</div>
-                      <div className="text-base font-bold font-mono text-emerald-700">{formatCOP(sumComm)}</div>
+                    <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                      <div className="text-xs text-slate-500 dark:text-slate-400">
+                        Sumatoria Ganancia (filtro)
+                      </div>
+                      <div className="text-base font-bold font-mono text-emerald-700 dark:text-emerald-400">
+                        {formatCOP(sumComm)}
+                      </div>
                     </div>
                   </div>
                 );
@@ -869,30 +975,32 @@ export const VendorPanel: React.FC<Props> = ({ user }) => {
                   : 'No hay liquidaciones registradas para este filtro.'}
               </div>
             ) : (
-              <div className="divide-y divide-slate-100">
+              <div className="divide-y divide-slate-100 dark:divide-slate-800">
                 {(filterMode === 'last5' ? history.slice(0, 5) : history).map((item) => (
                   <div
                     key={item.clientId}
                     onClick={() => setSelectedDay(item)}
-                    className="p-4 flex items-center justify-between hover:bg-slate-50 cursor-pointer"
+                    className="p-4 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-800/40 cursor-pointer"
                   >
                     <div>
-                      <div className="font-bold text-slate-900 flex items-center gap-2">
+                      <div className="font-bold flex items-center gap-2 text-sm">
                         <span>{item.date}</span>
                         {!item.synced && (
-                          <span className="text-[11px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">
+                          <span className="text-[11px] px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-200">
                             Pendiente sync
                           </span>
                         )}
                       </div>
-                      <div className="text-xs text-slate-500">
+                      <div className="text-xs text-slate-500 dark:text-slate-400">
                         {item.items.length} producto(s) · Ganancia: {formatCOP(item.totalCommission)}
                       </div>
                     </div>
                     <div className="text-right">
-                      <div className="font-bold text-teal-700">{formatCOP(item.totalAmount)}</div>
+                      <div className="font-bold font-mono text-teal-700 dark:text-teal-400">
+                        {formatCOP(item.totalAmount)}
+                      </div>
                       {canCountCash && (
-                        <div className="text-xs text-slate-500">
+                        <div className="text-xs text-slate-500 dark:text-slate-400 font-mono">
                           Cuadre: {formatCOP(item.cashDifference)}
                         </div>
                       )}
@@ -904,14 +1012,17 @@ export const VendorPanel: React.FC<Props> = ({ user }) => {
           </div>
         </div>
       )}
+
       {/* Modal detalle de lo vendido en un día */}
       {selectedDay && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
               <div>
-                <h3 className="font-bold text-slate-900">Liquidación del {selectedDay.date}</h3>
-                <p className="text-xs text-slate-500">Detalle de productos vendidos y totales</p>
+                <h3 className="font-bold">Liquidación del {selectedDay.date}</h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Detalle de productos vendidos y totales
+                </p>
               </div>
               <button
                 type="button"
@@ -922,47 +1033,45 @@ export const VendorPanel: React.FC<Props> = ({ user }) => {
               </button>
             </div>
 
-            <div className="max-h-60 overflow-y-auto divide-y divide-slate-100 rounded-xl border border-slate-200 text-sm">
-              {selectedDay.items.length === 0 ? (
-                <div className="p-4 text-center text-slate-400 text-xs">
-                  Sin productos registrados en este día.
-                </div>
-              ) : (
-                selectedDay.items.map((it, i) => (
-                  <div key={i} className="p-3 flex items-center justify-between">
-                    <div>
-                      <div className="font-semibold text-slate-900">{it.productName}</div>
-                      <div className="text-xs text-slate-500">
-                        {it.quantity} × {formatCOP(it.unitPrice)} (Com: {formatCOP(it.unitCommission)})
-                      </div>
-                    </div>
-                    <div className="text-right font-mono">
-                      <div className="font-bold text-slate-900">
-                        {formatCOP(it.subtotal ?? it.quantity * it.unitPrice)}
-                      </div>
-                      <div className="text-xs text-emerald-600">
-                        +{formatCOP(it.commissionSubtotal ?? it.quantity * it.unitCommission)}
-                      </div>
+            <div className="max-h-60 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800 rounded-xl border border-slate-200 dark:border-slate-800 text-sm">
+              {selectedDay.items.map((it, i) => (
+                <div key={i} className="p-3 flex items-center justify-between">
+                  <div>
+                    <div className="font-semibold">{it.productName}</div>
+                    <div className="text-xs text-slate-500 dark:text-slate-400">
+                      {it.quantity} × {formatCOP(it.unitPrice)} (Com: {formatCOP(it.unitCommission)})
                     </div>
                   </div>
-                ))
-              )}
+                  <div className="text-right font-mono">
+                    <div className="font-bold">
+                      {formatCOP(it.subtotal ?? it.quantity * it.unitPrice)}
+                    </div>
+                    <div className="text-xs text-emerald-600 dark:text-emerald-400">
+                      +{formatCOP(it.commissionSubtotal ?? it.quantity * it.unitCommission)}
+                    </div>
+                  </div>
+                </div>
+              ))}
             </div>
 
             <div className="grid grid-cols-2 gap-2.5 text-sm">
-              <div className="p-3 rounded-xl bg-teal-50">
-                <div className="text-xs text-teal-700">Total a liquidar</div>
-                <div className="font-bold font-mono text-teal-900">{formatCOP(selectedDay.totalAmount)}</div>
+              <div className="p-3 rounded-xl bg-teal-50 dark:bg-teal-900/30">
+                <div className="text-xs text-teal-700 dark:text-teal-300">Total a liquidar</div>
+                <div className="font-bold font-mono text-teal-900 dark:text-teal-100">
+                  {formatCOP(selectedDay.totalAmount)}
+                </div>
               </div>
-              <div className="p-3 rounded-xl bg-emerald-50">
-                <div className="text-xs text-emerald-700">Ganancia</div>
-                <div className="font-bold font-mono text-emerald-900">{formatCOP(selectedDay.totalCommission)}</div>
+              <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-900/30">
+                <div className="text-xs text-emerald-700 dark:text-emerald-300">Ganancia</div>
+                <div className="font-bold font-mono text-emerald-900 dark:text-emerald-100">
+                  {formatCOP(selectedDay.totalCommission)}
+                </div>
               </div>
             </div>
 
             {canCountCash && (
-              <div className="p-3 rounded-xl bg-slate-50 text-xs flex justify-between">
-                <span>Efectivo contado: <strong>{formatCOP(selectedDay.totalCash)}</strong></span>
+              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800 text-xs flex justify-between font-mono">
+                <span>Efectivo: <strong>{formatCOP(selectedDay.totalCash)}</strong></span>
                 <span>Cuadre: <strong>{formatCOP(selectedDay.cashDifference)}</strong></span>
               </div>
             )}
@@ -971,20 +1080,16 @@ export const VendorPanel: React.FC<Props> = ({ user }) => {
               <button
                 type="button"
                 onClick={() => setSelectedDay(null)}
-                className="flex-1 py-2.5 rounded-xl border border-slate-300 text-slate-700 text-sm font-semibold hover:bg-slate-50"
+                className="flex-1 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-semibold"
               >
                 Cerrar
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  setDate(selectedDay.date);
-                  setSelectedDay(null);
-                  setTab('today');
-                }}
+                onClick={() => handleLoadSaleForEdit(selectedDay)}
                 className="flex-1 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold"
               >
-                Editar este día
+                Editar esta venta
               </button>
             </div>
           </div>
@@ -994,9 +1099,9 @@ export const VendorPanel: React.FC<Props> = ({ user }) => {
       {/* Modal buscador para agregar otro producto */}
       {showAddModal && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-3">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-3">
             <div className="flex items-center justify-between">
-              <h3 className="font-bold text-slate-900">Agregar otro producto</h3>
+              <h3 className="font-bold">Agregar otro producto</h3>
               <button
                 type="button"
                 onClick={() => setShowAddModal(false)}
@@ -1014,21 +1119,24 @@ export const VendorPanel: React.FC<Props> = ({ user }) => {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Escribe para buscar (ej: Bufala, Campesino, Kumis)..."
-                className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-teal-500 outline-none"
+                className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm focus:ring-2 focus:ring-teal-500 outline-none"
               />
             </div>
 
-            <div className="max-h-64 overflow-y-auto divide-y divide-slate-100 rounded-xl border border-slate-200">
+            <div className="max-h-64 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800 rounded-xl border border-slate-200 dark:border-slate-800">
               {availableToAdd.length === 0 ? (
                 <div className="p-6 text-center text-sm text-slate-400">
                   No se encontraron productos disponibles.
                 </div>
               ) : (
                 availableToAdd.map((p) => (
-                  <div key={p.id} className="p-3 flex items-center justify-between hover:bg-slate-50">
+                  <div
+                    key={p.id}
+                    className="p-3 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-800/50"
+                  >
                     <div>
-                      <div className="font-semibold text-sm text-slate-900">{p.name}</div>
-                      <div className="text-xs text-slate-500">
+                      <div className="font-semibold text-sm">{p.name}</div>
+                      <div className="text-xs text-slate-500 dark:text-slate-400">
                         {formatCOP(p.price)} · Com: {formatCOP(p.commission)}
                       </div>
                     </div>

@@ -1,12 +1,16 @@
-import React, { useEffect, useState } from 'react';
-import { LogOut, Shield, Store, UserCircle } from 'lucide-react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { LogOut, UserCircle, Sun, Moon } from 'lucide-react';
 import { apiRequest, getStoredToken, setStoredToken } from './lib/api';
+import { localDb } from './lib/db';
 import { User } from './types';
 import { LoginView } from './components/LoginView';
 import { ForceChangePasswordView } from './components/ForceChangePasswordView';
 import { VendorPanel } from './components/VendorPanel';
 import { AdminPanel } from './components/AdminPanel';
 import { ProfileView } from './components/ProfileView';
+import { Toast, ToastMessage } from './components/Toast';
+
+const INACTIVITY_LIMIT_MS = 30 * 60 * 1000; // 30 minutos
 
 export default function App() {
   const [user, setUser] = useState<User | null>(() => {
@@ -17,9 +21,71 @@ export default function App() {
       return null;
     }
   });
-  const [mode, setMode] = useState<'admin' | 'vendor' | 'profile'>('admin');
 
-  // Refrescar sesión al abrir si hay conexión (para actualizar permisos como canCountCash)
+  const [view, setView] = useState<'main' | 'profile'>('main');
+  const [toast, setToast] = useState<ToastMessage | null>(null);
+
+  // Modo claro por defecto
+  const [darkMode, setDarkMode] = useState<boolean>(() => {
+    return localStorage.getItem('liq_theme') === 'dark';
+  });
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (darkMode) {
+      root.classList.add('dark');
+      localStorage.setItem('liq_theme', 'dark');
+    } else {
+      root.classList.remove('dark');
+      localStorage.setItem('liq_theme', 'light');
+    }
+  }, [darkMode]);
+
+  const showToast = useCallback(
+    (text: string, type: 'success' | 'error' = 'success', durationMs = 1400) => {
+      setToast({ id: Date.now(), text, type, durationMs });
+    },
+    []
+  );
+
+  const handleLogout = useCallback(async (reason?: string) => {
+    setStoredToken(null);
+    localStorage.removeItem('liq_user');
+    try {
+      await localDb.liquidations.clear();
+    } catch {
+      // ignore
+    }
+    setUser(null);
+    setView('main');
+    if (reason) {
+      showToast(reason, 'error', 2500);
+    }
+  }, [showToast]);
+
+  // Tiempo límite por inactividad de sesión: 30 minutos para todos los roles
+  useEffect(() => {
+    if (!user) return;
+
+    let timer: ReturnType<typeof setTimeout>;
+    const resetTimer = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        handleLogout('Sesión cerrada automáticamente por 30 min de inactividad.');
+      }, INACTIVITY_LIMIT_MS);
+    };
+
+    const events = ['mousemove', 'mousedown', 'keydown', 'touchstart', 'scroll', 'click'];
+    events.forEach((ev) => window.addEventListener(ev, resetTimer, { passive: true }));
+    resetTimer();
+
+    return () => {
+      clearTimeout(timer);
+      events.forEach((ev) => window.removeEventListener(ev, resetTimer));
+    };
+  }, [user, handleLogout]);
+
+  // Refrescar sesión al abrir si hay conexión
   useEffect(() => {
     if (!getStoredToken() || !navigator.onLine) return;
     apiRequest<{ user: User }>('/auth/me')
@@ -32,77 +98,76 @@ export default function App() {
           handleLogout();
         }
       });
-  }, []);
-
-  function handleLogout() {
-    setStoredToken(null);
-    localStorage.removeItem('liq_user');
-    setUser(null);
-  }
+  }, [handleLogout]);
 
   if (!user) {
-    return <LoginView onLoginSuccess={(u) => setUser(u)} />;
+    return (
+      <>
+        <LoginView
+          onLoginSuccess={(u) => {
+            setUser(u);
+            setView('main');
+          }}
+        />
+        <Toast toast={toast} onClose={() => setToast(null)} />
+      </>
+    );
   }
 
   if (user.mustChangePassword) {
     return (
-      <ForceChangePasswordView
-        user={user}
-        onPasswordChanged={(updated) => setUser(updated)}
-        onLogout={handleLogout}
-      />
+      <>
+        <ForceChangePasswordView
+          user={user}
+          onPasswordChanged={(updated) => setUser(updated)}
+          onLogout={() => handleLogout()}
+        />
+        <Toast toast={toast} onClose={() => setToast(null)} />
+      </>
     );
   }
 
-  const showProfile = mode === 'profile';
-  const showAdmin = user.role === 'ADMIN' && mode === 'admin';
-
   return (
-    <div className="min-h-screen bg-slate-50">
-      <header className="bg-teal-700 text-white shadow-sm sticky top-0 z-30 mb-4">
-        <div className="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
-          <div>
-            <h1 className="font-bold text-lg leading-tight">Liquidación Diaria</h1>
-            <p className="text-xs text-teal-100">
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors">
+      <header className="bg-teal-700 dark:bg-slate-900 border-b border-teal-800/30 dark:border-slate-800 text-white shadow-sm sticky top-0 z-30 mb-4">
+        <div className="max-w-6xl mx-auto px-3 sm:px-4 py-3 flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <h1 className="font-bold text-base sm:text-lg leading-tight truncate">
+              Liquidación Diaria
+            </h1>
+            <p className="text-xs text-teal-100 dark:text-slate-400 truncate">
               {user.name} · {user.role === 'ADMIN' ? 'Administrador' : 'Vendedor'}
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
-            {user.role === 'ADMIN' && (
-              <button
-                type="button"
-                onClick={() => setMode(mode === 'admin' ? 'vendor' : 'admin')}
-                className="px-3 py-1.5 rounded-lg bg-teal-800 hover:bg-teal-900 text-xs font-semibold flex items-center gap-1.5"
-              >
-                {mode === 'admin' ? (
-                  <>
-                    <Store className="w-3.5 h-3.5" /> Modo Vendedor
-                  </>
-                ) : (
-                  <>
-                    <Shield className="w-3.5 h-3.5" /> Panel Admin
-                  </>
-                )}
-              </button>
-            )}
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
               type="button"
-              onClick={() =>
-                setMode(showProfile ? (user.role === 'ADMIN' ? 'admin' : 'vendor') : 'profile')
-              }
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 ${
-                showProfile ? 'bg-white text-teal-800' : 'bg-teal-800/70 hover:bg-teal-900'
+              onClick={() => setDarkMode((prev) => !prev)}
+              className="p-2 rounded-lg bg-teal-800/70 dark:bg-slate-800 hover:bg-teal-900 dark:hover:bg-slate-700 transition"
+              title={darkMode ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+            >
+              {darkMode ? <Sun className="w-4 h-4 text-amber-300" /> : <Moon className="w-4 h-4" />}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setView(view === 'profile' ? 'main' : 'profile')}
+              className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition ${
+                view === 'profile'
+                  ? 'bg-white text-teal-800 dark:bg-teal-600 dark:text-white'
+                  : 'bg-teal-800/70 dark:bg-slate-800 hover:bg-teal-900 dark:hover:bg-slate-700'
               }`}
               title="Mis datos personales"
             >
               <UserCircle className="w-4 h-4" />
               <span className="hidden sm:inline">Mi Perfil</span>
             </button>
+
             <button
               type="button"
-              onClick={handleLogout}
-              className="p-2 rounded-lg bg-teal-800/70 hover:bg-teal-900"
+              onClick={() => handleLogout()}
+              className="p-2 rounded-lg bg-teal-800/70 dark:bg-slate-800 hover:bg-red-600 transition"
               title="Cerrar sesión"
             >
               <LogOut className="w-4 h-4" />
@@ -111,15 +176,23 @@ export default function App() {
         </div>
       </header>
 
-      <main className="px-3 sm:px-4">
-        {showProfile ? (
-          <ProfileView user={user} onUserUpdated={(u) => setUser(u)} />
-        ) : showAdmin ? (
-          <AdminPanel />
+      <main className="px-2.5 sm:px-4">
+        {view === 'profile' ? (
+          <ProfileView
+            user={user}
+            onUserUpdated={(u) => {
+              setUser(u);
+              showToast('Datos personales actualizados');
+            }}
+          />
+        ) : user.role === 'ADMIN' ? (
+          <AdminPanel onToast={showToast} />
         ) : (
-          <VendorPanel user={user} />
+          <VendorPanel key={user.id} user={user} onToast={showToast} />
         )}
       </main>
+
+      <Toast toast={toast} onClose={() => setToast(null)} />
     </div>
   );
 }

@@ -101,15 +101,15 @@ liquidationsRouter.post('/sync', requireAuth, requirePasswordChanged, async (req
     const totalCash = totalCoins + totalBills;
     const cashDifference = allowCashCount ? totalCash - totalAmount : 0;
 
-    // Buscar si ya existe una liquidación para este usuario y fecha
+    // Buscar por clientId para soportar múltiples ventas en un mismo día y edición idempotente
     const existing = await prisma.liquidation.findUnique({
-      where: {
-        userId_date: {
-          userId: user.id,
-          date,
-        },
-      },
+      where: { clientId },
     });
+
+    if (existing && existing.userId !== user.id && user.role !== 'ADMIN') {
+      res.status(403).json({ error: 'No tienes permiso para modificar esta liquidación.' });
+      return;
+    }
 
     let saved;
     if (existing) {
