@@ -20,11 +20,18 @@ declare global {
 }
 
 export function getJwtSecret(): string {
-  return process.env.JWT_SECRET || 'dev-jwt-secret-change-in-production';
+  const secret = process.env.JWT_SECRET?.trim();
+  if (!secret) {
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error('JWT_SECRET es obligatorio en producción.');
+    }
+    return 'dev-jwt-secret-local-only';
+  }
+  return secret;
 }
 
 export function signToken(userId: string): string {
-  return jwt.sign({ sub: userId }, getJwtSecret(), { expiresIn: '30d' });
+  return jwt.sign({ sub: userId }, getJwtSecret(), { expiresIn: '12h' });
 }
 
 export async function requireAuth(req: Request, res: Response, next: NextFunction) {

@@ -8,6 +8,25 @@ import { requireAuth, signToken } from '../middleware/auth';
 
 export const authRouter = Router();
 
+// Rate limiter en memoria para /forgot-password (evita spam SMTP: máx 3 solicitudes cada 5 min por IP)
+const forgotRateMap = new Map<string, { count: number; resetAt: number }>();
+const FORGOT_MAX_REQUESTS = 3;
+const FORGOT_WINDOW_MS = 5 * 60 * 1000;
+
+function checkForgotRateLimit(ip: string): boolean {
+  const now = Date.now();
+  const entry = forgotRateMap.get(ip);
+  if (!entry || now > entry.resetAt) {
+    forgotRateMap.set(ip, { count: 1, resetAt: now + FORGOT_WINDOW_MS });
+    return true;
+  }
+  if (entry.count >= FORGOT_MAX_REQUESTS) {
+    return false;
+  }
+  entry.count += 1;
+  return true;
+}
+
 const loginSchema = z.object({
   email: z.string().email('Correo inválido'),
   password: z.string().min(1, 'Ingresa tu contraseña o código temporal'),
@@ -117,10 +136,16 @@ authRouter.post('/login', async (req, res) => {
 
     let mustChangePassword = user.mustChangePassword;
     if (loggedInWithTempCode) {
+      // Invalidar el código temporal inmediatamente tras su primer uso (OTP de un solo uso)
       mustChangePassword = true;
       await prisma.user.update({
         where: { id: user.id },
-        data: { mustChangePassword: true },
+        data: {
+          mustChangePassword: true,
+          tempCodeHash: null,
+          tempCodeExpiresAt: null,
+          tempCodePurpose: null,
+        },
       });
     }
 
@@ -152,6 +177,13 @@ authRouter.post('/forgot-password', async (req, res) => {
       res.status(429).json({
         error: 'Tu IP está bloqueada temporalmente. Contacta al administrador.',
         blocked: true,
+      });
+      return;
+    }
+
+    if (!checkForgotRateLimit(ip)) {
+      res.status(429).json({
+        error: 'Has solicitado demasiados códigos. Espera 5 minutos antes de intentar de nuevo.',
       });
       return;
     }
