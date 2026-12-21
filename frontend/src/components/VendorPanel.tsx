@@ -339,6 +339,11 @@ export const VendorPanel: React.FC<Props> = ({ user, onToast }) => {
   }, [visibleProducts, quantities, coins, bills]);
 
   async function handleSave() {
+    if (date > getTodayISO()) {
+      onToast('No puedes registrar ventas con fecha futura', 'error', 2000);
+      setDate(getTodayISO());
+      return;
+    }
     const activeItems = computed.items.filter((i) => i.quantity > 0);
     if (activeItems.length === 0) {
       onToast('Agrega al menos 1 producto antes de guardar', 'error');
@@ -529,8 +534,17 @@ export const VendorPanel: React.FC<Props> = ({ user, onToast }) => {
               </button>
               <input
                 type="date"
+                max={getTodayISO()}
                 value={date}
-                onChange={(e) => setDate(e.target.value)}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  if (next > getTodayISO()) {
+                    onToast('Solo puedes seleccionar hoy o días anteriores', 'error', 1800);
+                    setDate(getTodayISO());
+                    return;
+                  }
+                  setDate(next);
+                }}
                 className="px-3 py-1.5 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-sm font-medium focus:ring-2 focus:ring-neutral-900 dark:ring-neutral-100 outline-none"
               />
             </div>

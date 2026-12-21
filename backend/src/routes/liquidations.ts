@@ -77,6 +77,15 @@ liquidationsRouter.post('/sync', requireAuth, requirePasswordChanged, async (req
     const user = req.user!;
     const { clientId, date, items, coins, bills, notes } = parsed.data;
 
+    // Validar que la fecha no sea futura (zona horaria Colombia)
+    const todayColombia = new Date().toLocaleDateString('en-CA', {
+      timeZone: 'America/Bogota',
+    });
+    if (date > todayColombia) {
+      res.status(400).json({ error: 'No puedes registrar liquidaciones con fecha futura.' });
+      return;
+    }
+
     const computedItems = items
       .filter((it) => it.quantity > 0)
       .map((it) => ({
