@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { ShieldAlert, Lock, Eye, EyeOff } from 'lucide-react';
 import { apiRequest } from '../lib/api';
 import { User } from '../types';
@@ -50,15 +50,15 @@ export const ForceChangePasswordView: React.FC<Props> = ({
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-100 p-4">
+    <div className="min-h-screen flex items-center justify-center bg-neutral-100 p-4">
       <div className="w-full max-w-md bg-white rounded-2xl shadow-xl p-6 sm:p-8">
         <div className="flex items-center gap-3 mb-4">
           <div className="w-12 h-12 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center">
             <ShieldAlert className="w-6 h-6" />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-slate-900">Cambio obligatorio de contraseña</h1>
-            <p className="text-xs text-slate-500">Hola {user.name}, define tu nueva contraseña para continuar.</p>
+            <h1 className="text-xl font-bold text-neutral-900">Cambio obligatorio de contraseña</h1>
+            <p className="text-xs text-neutral-500">Hola {user.name}, define tu nueva contraseña para continuar.</p>
           </div>
         </div>
 
@@ -70,9 +70,9 @@ export const ForceChangePasswordView: React.FC<Props> = ({
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Nueva contraseña</label>
+            <label className="block text-sm font-medium text-neutral-700 mb-1">Nueva contraseña</label>
             <div className="relative">
-              <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-3.5" />
+              <Lock className="w-4 h-4 text-neutral-400 absolute left-3 top-3.5" />
               <input
                 type={showNew ? 'text' : 'password'}
                 required
@@ -80,12 +80,12 @@ export const ForceChangePasswordView: React.FC<Props> = ({
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
                 placeholder="Mínimo 6 caracteres"
-                className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 outline-none"
+                className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-neutral-300 focus:ring-2 focus:ring-neutral-900 dark:ring-neutral-100 outline-none"
               />
               <button
                 type="button"
                 onClick={() => setShowNew((p) => !p)}
-                className="absolute right-3 top-3 text-slate-400 hover:text-slate-600"
+                className="absolute right-3 top-3 text-neutral-400 hover:text-neutral-600"
               >
                 {showNew ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
               </button>
@@ -93,9 +93,9 @@ export const ForceChangePasswordView: React.FC<Props> = ({
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Confirmar contraseña</label>
+            <label className="block text-sm font-medium text-neutral-700 mb-1">Confirmar contraseña</label>
             <div className="relative">
-              <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-3.5" />
+              <Lock className="w-4 h-4 text-neutral-400 absolute left-3 top-3.5" />
               <input
                 type={showConfirm ? 'text' : 'password'}
                 required
@@ -103,12 +103,12 @@ export const ForceChangePasswordView: React.FC<Props> = ({
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Repite tu contraseña"
-                className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 outline-none"
+                className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-neutral-300 focus:ring-2 focus:ring-neutral-900 dark:ring-neutral-100 outline-none"
               />
               <button
                 type="button"
                 onClick={() => setShowConfirm((p) => !p)}
-                className="absolute right-3 top-3 text-slate-400 hover:text-slate-600"
+                className="absolute right-3 top-3 text-neutral-400 hover:text-neutral-600"
               >
                 {showConfirm ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
               </button>
@@ -118,7 +118,7 @@ export const ForceChangePasswordView: React.FC<Props> = ({
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold disabled:opacity-60"
+            className="w-full py-3 rounded-xl bg-neutral-900 dark:bg-neutral-100 hover:bg-neutral-800 dark:hover:bg-neutral-200 text-white dark:text-neutral-900 font-semibold disabled:opacity-60"
           >
             {loading ? 'Guardando...' : 'Guardar contraseña y entrar'}
           </button>
@@ -126,7 +126,7 @@ export const ForceChangePasswordView: React.FC<Props> = ({
           <button
             type="button"
             onClick={onLogout}
-            className="w-full py-2 text-sm text-slate-500 hover:text-slate-700"
+            className="w-full py-2 text-sm text-neutral-500 hover:text-neutral-700"
           >
             Cerrar sesión
           </button>

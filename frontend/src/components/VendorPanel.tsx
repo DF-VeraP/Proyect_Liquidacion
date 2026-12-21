@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+﻿import React, { useEffect, useMemo, useState } from 'react';
 import {
   Wifi,
   WifiOff,
@@ -423,7 +423,7 @@ export const VendorPanel: React.FC<Props> = ({ user, onToast }) => {
   return (
     <div className="max-w-4xl mx-auto pb-20">
       {/* Barra de estado Online/Offline */}
-      <div className="flex items-center justify-between bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 mb-4 shadow-sm">
+      <div className="flex items-center justify-between bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 px-3.5 py-2.5 mb-4 shadow-sm">
         <div className="flex items-center gap-2 text-xs sm:text-sm font-medium">
           {isOnline ? (
             <>
@@ -451,43 +451,40 @@ export const VendorPanel: React.FC<Props> = ({ user, onToast }) => {
         )}
       </div>
 
-      {/* Tabs */}
-      <div className="grid grid-cols-3 gap-1.5 bg-slate-200/70 dark:bg-slate-800 p-1 rounded-xl mb-4">
+      {/* Tabs (sin iconos) */}
+      <div className="grid grid-cols-3 gap-1.5 bg-neutral-200/80 dark:bg-neutral-800 p-1 rounded-xl mb-4">
         <button
           type="button"
           onClick={() => setTab('today')}
-          className={`py-2 rounded-lg text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition ${
+          className={`py-2 rounded-lg text-xs sm:text-sm font-semibold transition ${
             tab === 'today'
-              ? 'bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-400 shadow-sm'
-              : 'text-slate-600 dark:text-slate-400'
+              ? 'bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 shadow-sm'
+              : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-200'
           }`}
         >
-          <ClipboardList className="w-4 h-4 shrink-0" />
-          <span className="truncate">Liquidar</span>
+          Liquidar
         </button>
         <button
           type="button"
           onClick={() => setTab('products')}
-          className={`py-2 rounded-lg text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition ${
+          className={`py-2 rounded-lg text-xs sm:text-sm font-semibold transition ${
             tab === 'products'
-              ? 'bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-400 shadow-sm'
-              : 'text-slate-600 dark:text-slate-400'
+              ? 'bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 shadow-sm'
+              : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-200'
           }`}
         >
-          <Package className="w-4 h-4 shrink-0" />
-          <span className="truncate">Productos</span>
+          Productos
         </button>
         <button
           type="button"
           onClick={() => setTab('history')}
-          className={`py-2 rounded-lg text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition ${
+          className={`py-2 rounded-lg text-xs sm:text-sm font-semibold transition ${
             tab === 'history'
-              ? 'bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-400 shadow-sm'
-              : 'text-slate-600 dark:text-slate-400'
+              ? 'bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 shadow-sm'
+              : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-200'
           }`}
         >
-          <TrendingUp className="w-4 h-4 shrink-0" />
-          <span className="truncate">Historial</span>
+          Historial
         </button>
       </div>
 
@@ -505,7 +502,7 @@ export const VendorPanel: React.FC<Props> = ({ user, onToast }) => {
                   resetFormToNewSale();
                   setDate(getTodayISO());
                 }}
-                className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-white dark:bg-slate-800 border border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-200 font-semibold text-xs"
+                className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-white dark:bg-neutral-800 border border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-200 font-semibold text-xs"
               >
                 <RotateCcw className="w-3.5 h-3.5" /> Nueva venta
               </button>
@@ -513,9 +510,9 @@ export const VendorPanel: React.FC<Props> = ({ user, onToast }) => {
           )}
 
           {/* Selector de fecha */}
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3.5 sm:p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2 text-slate-700 dark:text-slate-200 font-semibold text-sm">
-              <Calendar className="w-5 h-5 text-teal-600" />
+          <div className="bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800 p-3.5 sm:p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2 text-neutral-700 dark:text-neutral-200 font-semibold text-sm">
+              <Calendar className="w-5 h-5 text-neutral-700 dark:text-neutral-300" />
               <span>Fecha de liquidación</span>
             </div>
             <div className="flex items-center gap-2">
@@ -524,8 +521,8 @@ export const VendorPanel: React.FC<Props> = ({ user, onToast }) => {
                 onClick={() => setDate(getTodayISO())}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
                   date === getTodayISO()
-                    ? 'bg-teal-600 text-white'
-                    : 'bg-teal-50 dark:bg-teal-900/40 text-teal-700 dark:text-teal-300 hover:bg-teal-100'
+                    ? 'bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-900'
+                    : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-800 dark:text-neutral-200 hover:bg-neutral-200 dark:hover:bg-neutral-700'
                 }`}
               >
                 Hoy
@@ -534,15 +531,15 @@ export const VendorPanel: React.FC<Props> = ({ user, onToast }) => {
                 type="date"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-medium focus:ring-2 focus:ring-teal-500 outline-none"
+                className="px-3 py-1.5 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-sm font-medium focus:ring-2 focus:ring-neutral-900 dark:ring-neutral-100 outline-none"
               />
             </div>
           </div>
 
           {/* Lista de productos (4 por defecto + botón agregar otro + eliminar extra) */}
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
-            <div className="px-4 py-3 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
-              <span className="font-semibold text-slate-800 dark:text-slate-100 text-sm">
+          <div className="bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800 shadow-sm overflow-hidden">
+            <div className="px-4 py-3 bg-neutral-50 dark:bg-neutral-800/60 border-b border-neutral-200 dark:border-neutral-800 flex items-center justify-between gap-2">
+              <span className="font-semibold text-neutral-800 dark:text-neutral-100 text-sm">
                 Productos sacados
               </span>
               <button
@@ -551,13 +548,13 @@ export const VendorPanel: React.FC<Props> = ({ user, onToast }) => {
                   setSearchQuery('');
                   setShowAddModal(true);
                 }}
-                className="px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold flex items-center gap-1"
+                className="px-3 py-1.5 rounded-lg bg-neutral-900 dark:bg-neutral-100 hover:bg-neutral-800 dark:hover:bg-neutral-200 text-white dark:text-neutral-900 text-xs font-semibold flex items-center gap-1"
               >
                 <Plus className="w-3.5 h-3.5" />
                 Agregar otro producto
               </button>
             </div>
-            <div className="divide-y divide-slate-100 dark:divide-slate-800 max-h-[340px] overflow-y-auto">
+            <div className="divide-y divide-neutral-100 dark:divide-neutral-800 max-h-[340px] overflow-y-auto">
               {visibleProducts.map((p) => {
                 const qty = quantities[p.id] || 0;
                 const sub = qty * p.price;
@@ -577,10 +574,10 @@ export const VendorPanel: React.FC<Props> = ({ user, onToast }) => {
                         </button>
                       )}
                       <div>
-                        <div className="font-semibold text-slate-900 dark:text-slate-100 text-sm">
+                        <div className="font-semibold text-neutral-900 dark:text-neutral-100 text-sm">
                           {p.name}
                         </div>
-                        <div className="text-xs text-slate-500 dark:text-slate-400">
+                        <div className="text-xs text-neutral-500 dark:text-neutral-400">
                           {formatCOP(p.price)} · Com: {formatCOP(p.commission)}
                         </div>
                       </div>
@@ -595,7 +592,7 @@ export const VendorPanel: React.FC<Props> = ({ user, onToast }) => {
                             [p.id]: Math.max(0, (prev[p.id] || 0) - 1),
                           }))
                         }
-                        className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-bold"
+                        className="w-8 h-8 rounded-lg bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 font-bold"
                       >
                         -
                       </button>
@@ -611,7 +608,7 @@ export const VendorPanel: React.FC<Props> = ({ user, onToast }) => {
                             [p.id]: Math.max(0, parseInt(e.target.value || '0', 10) || 0),
                           }))
                         }
-                        className="w-14 text-center py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-semibold text-sm focus:ring-2 focus:ring-teal-500 outline-none"
+                        className="w-14 text-center py-1.5 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 font-semibold text-sm focus:ring-2 focus:ring-neutral-900 dark:ring-neutral-100 outline-none"
                       />
                       <button
                         type="button"
@@ -621,14 +618,14 @@ export const VendorPanel: React.FC<Props> = ({ user, onToast }) => {
                             [p.id]: (prev[p.id] || 0) + 1,
                           }))
                         }
-                        className="w-8 h-8 rounded-lg bg-teal-50 dark:bg-teal-900/40 hover:bg-teal-100 font-bold text-teal-700 dark:text-teal-300"
+                        className="w-8 h-8 rounded-lg bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 font-bold text-neutral-700 dark:text-neutral-300"
                       >
                         +
                       </button>
                     </div>
 
                     <div className="text-right min-w-[95px]">
-                      <div className="font-bold text-slate-900 dark:text-slate-100 text-sm font-mono">
+                      <div className="font-bold text-neutral-900 dark:text-neutral-100 text-sm font-mono">
                         {formatCOP(sub)}
                       </div>
                       <div className="text-xs text-emerald-600 dark:text-emerald-400 font-medium font-mono">
@@ -643,8 +640,8 @@ export const VendorPanel: React.FC<Props> = ({ user, onToast }) => {
 
           {/* Resumen de totales */}
           <div className="grid grid-cols-2 gap-3">
-            <div className="bg-teal-700 text-white rounded-2xl p-4 shadow-sm">
-              <div className="text-xs uppercase tracking-wider text-teal-100">Total a liquidar</div>
+            <div className="bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-900 rounded-2xl p-4 shadow-sm">
+              <div className="text-xs uppercase tracking-wider text-neutral-300 dark:text-neutral-600">Total a liquidar</div>
               <div className="text-xl sm:text-2xl font-bold font-mono mt-1">
                 {formatCOP(computed.totalAmount)}
               </div>
@@ -659,16 +656,16 @@ export const VendorPanel: React.FC<Props> = ({ user, onToast }) => {
 
           {/* Conteo de dinero por denominación (con formato de miles 1.000) */}
           {canCountCash && (
-            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-4">
-              <h3 className="font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2 text-sm">
-                <Banknote className="w-5 h-5 text-teal-600" />
+            <div className="bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800 p-4 shadow-sm space-y-4">
+              <h3 className="font-bold text-neutral-800 dark:text-neutral-100 flex items-center gap-2 text-sm">
+                <Banknote className="w-5 h-5 text-neutral-700 dark:text-neutral-300" />
                 Conteo de dinero por denominación (valor total)
               </h3>
 
               <div className="grid sm:grid-cols-2 gap-4">
                 {/* Monedas */}
-                <div className="bg-slate-50 dark:bg-slate-800/50 rounded-xl p-3 space-y-2">
-                  <div className="text-xs font-bold uppercase text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                <div className="bg-neutral-50 dark:bg-neutral-800/50 rounded-xl p-3 space-y-2">
+                  <div className="text-xs font-bold uppercase text-neutral-500 dark:text-neutral-400 flex items-center gap-1.5">
                     <Coins className="w-4 h-4" /> Monedas
                   </div>
                   {COIN_DENOMINATIONS.map((den) => (
@@ -685,19 +682,19 @@ export const VendorPanel: React.FC<Props> = ({ user, onToast }) => {
                             [den]: parseThousands(e.target.value),
                           }))
                         }
-                        className="w-32 text-right px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-sm font-mono bg-white dark:bg-slate-900"
+                        className="w-32 text-right px-2.5 py-1.5 rounded-lg border border-neutral-300 dark:border-neutral-700 text-sm font-mono bg-white dark:bg-neutral-900"
                       />
                     </div>
                   ))}
-                  <div className="pt-2 border-t border-slate-200 dark:border-slate-700 flex justify-between text-sm font-bold font-mono">
+                  <div className="pt-2 border-t border-neutral-200 dark:border-neutral-700 flex justify-between text-sm font-bold font-mono">
                     <span className="font-sans">SubTotal Monedas</span>
                     <span>{formatCOP(computed.totalCoins)}</span>
                   </div>
                 </div>
 
                 {/* Billetes */}
-                <div className="bg-slate-50 dark:bg-slate-800/50 rounded-xl p-3 space-y-2">
-                  <div className="text-xs font-bold uppercase text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                <div className="bg-neutral-50 dark:bg-neutral-800/50 rounded-xl p-3 space-y-2">
+                  <div className="text-xs font-bold uppercase text-neutral-500 dark:text-neutral-400 flex items-center gap-1.5">
                     <Banknote className="w-4 h-4" /> Billetes
                   </div>
                   {BILL_DENOMINATIONS.map((den) => (
@@ -714,11 +711,11 @@ export const VendorPanel: React.FC<Props> = ({ user, onToast }) => {
                             [den]: parseThousands(e.target.value),
                           }))
                         }
-                        className="w-32 text-right px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-sm font-mono bg-white dark:bg-slate-900"
+                        className="w-32 text-right px-2.5 py-1.5 rounded-lg border border-neutral-300 dark:border-neutral-700 text-sm font-mono bg-white dark:bg-neutral-900"
                       />
                     </div>
                   ))}
-                  <div className="pt-2 border-t border-slate-200 dark:border-slate-700 flex justify-between text-sm font-bold font-mono">
+                  <div className="pt-2 border-t border-neutral-200 dark:border-neutral-700 flex justify-between text-sm font-bold font-mono">
                     <span className="font-sans">SubTotal Billetes</span>
                     <span>{formatCOP(computed.totalBills)}</span>
                   </div>
@@ -727,8 +724,8 @@ export const VendorPanel: React.FC<Props> = ({ user, onToast }) => {
 
               {/* Cuadre */}
               <div className="grid grid-cols-2 gap-3 pt-1">
-                <div className="p-3 rounded-xl bg-slate-100 dark:bg-slate-800">
-                  <div className="text-xs text-slate-500 dark:text-slate-400">Total Dinero</div>
+                <div className="p-3 rounded-xl bg-neutral-100 dark:bg-neutral-800">
+                  <div className="text-xs text-neutral-500 dark:text-neutral-400">Total Dinero</div>
                   <div className="text-lg font-bold font-mono">{formatCOP(computed.totalCash)}</div>
                 </div>
                 <div
@@ -736,7 +733,7 @@ export const VendorPanel: React.FC<Props> = ({ user, onToast }) => {
                     computed.cashDifference === 0
                       ? 'bg-emerald-50 dark:bg-emerald-900/30 text-emerald-800 dark:text-emerald-300'
                       : computed.cashDifference > 0
-                      ? 'bg-sky-50 dark:bg-sky-900/30 text-sky-800 dark:text-sky-300'
+                      ? 'bg-neutral-200 dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100'
                       : 'bg-red-50 dark:bg-red-900/30 text-red-800 dark:text-red-300'
                   }`}
                 >
@@ -752,7 +749,7 @@ export const VendorPanel: React.FC<Props> = ({ user, onToast }) => {
             <button
               type="button"
               onClick={handleSave}
-              className="flex-1 py-3.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold flex items-center justify-center gap-2 shadow-md"
+              className="flex-1 py-3.5 rounded-xl bg-neutral-900 dark:bg-neutral-100 hover:bg-neutral-800 dark:hover:bg-neutral-200 text-white dark:text-neutral-900 font-bold flex items-center justify-center gap-2 shadow-md"
             >
               <Save className="w-5 h-5" />
               {editingClientId ? 'Guardar Cambios' : 'Guardar Venta'}
@@ -760,7 +757,7 @@ export const VendorPanel: React.FC<Props> = ({ user, onToast }) => {
             <button
               type="button"
               onClick={handleCopyWhatsApp}
-              className="px-4 py-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 font-semibold flex items-center gap-2"
+              className="px-4 py-3.5 rounded-xl bg-white dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-700 hover:bg-neutral-50 dark:hover:bg-neutral-800 font-semibold flex items-center gap-2"
               title="Copiar resumen para WhatsApp"
             >
               <Copy className="w-5 h-5" />
@@ -770,27 +767,27 @@ export const VendorPanel: React.FC<Props> = ({ user, onToast }) => {
         </div>
       ) : tab === 'products' ? (
         /* Pestaña Lista de Productos */
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-x-auto">
-          <div className="px-4 py-3 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+        <div className="bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800 shadow-sm overflow-x-auto">
+          <div className="px-4 py-3 bg-neutral-50 dark:bg-neutral-800/60 border-b border-neutral-200 dark:border-neutral-800 flex flex-wrap items-center justify-between gap-3">
             <div>
               <h3 className="font-bold text-sm">Lista de Productos</h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-neutral-500 dark:text-neutral-400">
                 Valor de tienda = Precio empresa + Comisión
               </p>
             </div>
             <div className="relative w-full sm:w-64">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+              <Search className="w-4 h-4 text-neutral-400 absolute left-3 top-2.5" />
               <input
                 type="text"
                 value={catalogSearch}
                 onChange={(e) => setCatalogSearch(e.target.value)}
                 placeholder="Buscar producto..."
-                className="w-full pl-9 pr-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 text-sm bg-white dark:bg-slate-900 focus:ring-2 focus:ring-teal-500 outline-none"
+                className="w-full pl-9 pr-3 py-1.5 rounded-xl border border-neutral-300 dark:border-neutral-700 text-sm bg-white dark:bg-neutral-900 focus:ring-2 focus:ring-neutral-900 dark:ring-neutral-100 outline-none"
               />
             </div>
           </div>
           <table className="w-full text-xs sm:text-sm text-left">
-            <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 text-xs">
+            <thead className="bg-neutral-50 dark:bg-neutral-800/60 border-b border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-400 text-xs">
               <tr>
                 <th className="px-3 py-2.5 text-center">#</th>
                 <th className="px-3 py-2.5">Producto</th>
@@ -799,7 +796,7 @@ export const VendorPanel: React.FC<Props> = ({ user, onToast }) => {
                 <th className="px-3 py-2.5 text-right">Valor Tienda</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+            <tbody className="divide-y divide-neutral-100 dark:divide-neutral-800">
               {products
                 .filter((p) =>
                   catalogSearch.trim() === ''
@@ -807,14 +804,14 @@ export const VendorPanel: React.FC<Props> = ({ user, onToast }) => {
                     : p.name.toLowerCase().includes(catalogSearch.trim().toLowerCase())
                 )
                 .map((p, idx) => (
-                  <tr key={p.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                    <td className="px-3 py-2.5 text-center text-slate-500 font-mono">{idx + 1}</td>
+                  <tr key={p.id} className="hover:bg-neutral-50 dark:hover:bg-neutral-800/40">
+                    <td className="px-3 py-2.5 text-center text-neutral-500 font-mono">{idx + 1}</td>
                     <td className="px-3 py-2.5 font-semibold">{p.name}</td>
                     <td className="px-3 py-2.5 text-right font-mono">{formatCOP(p.price)}</td>
                     <td className="px-3 py-2.5 text-right font-mono text-emerald-700 dark:text-emerald-400">
                       {formatCOP(p.commission)}
                     </td>
-                    <td className="px-3 py-2.5 text-right font-mono font-bold text-teal-700 dark:text-teal-400">
+                    <td className="px-3 py-2.5 text-right font-mono font-bold text-neutral-900 dark:text-neutral-100">
                       {formatCOP(p.price + p.commission)}
                     </td>
                   </tr>
@@ -825,30 +822,30 @@ export const VendorPanel: React.FC<Props> = ({ user, onToast }) => {
       ) : (
         /* Pestaña Meta e Historial */
         <div className="space-y-4">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex items-center justify-between">
+          <div className="bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800 p-4 flex items-center justify-between">
             <span className="font-semibold text-sm">Mes de la meta</span>
             <input
               type="month"
               value={historyMonth}
               onChange={(e) => setHistoryMonth(e.target.value)}
-              className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-medium"
+              className="px-3 py-1.5 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-sm font-medium"
             />
           </div>
 
           {goal && (
             <form
               onSubmit={handleSaveMyGoal}
-              className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-3"
+              className="bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800 p-4 shadow-sm space-y-3"
             >
               <div className="flex justify-between items-center">
                 <h3 className="font-bold text-sm">Mi Meta Mensual (Editable)</h3>
-                <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-teal-50 dark:bg-teal-900/40 text-teal-700 dark:text-teal-300">
+                <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-neutral-100 dark:bg-neutral-800 text-neutral-800 dark:text-neutral-200">
                   {goal.daysWorked} / {goal.workingDays} días
                 </span>
               </div>
               <div className="grid sm:grid-cols-3 gap-2.5 items-end">
                 <div>
-                  <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
+                  <label className="block text-xs font-medium text-neutral-600 dark:text-neutral-400 mb-1">
                     Meta del mes ($)
                   </label>
                   <input
@@ -856,11 +853,11 @@ export const VendorPanel: React.FC<Props> = ({ user, onToast }) => {
                     inputMode="numeric"
                     value={formatThousands(goalTargetInput)}
                     onChange={(e) => setGoalTargetInput(e.target.value.replace(/\D/g, ''))}
-                    className="w-full px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-mono font-medium"
+                    className="w-full px-3 py-1.5 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-sm font-mono font-medium"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
+                  <label className="block text-xs font-medium text-neutral-600 dark:text-neutral-400 mb-1">
                     Días hábiles
                   </label>
                   <input
@@ -869,29 +866,29 @@ export const VendorPanel: React.FC<Props> = ({ user, onToast }) => {
                     max={31}
                     value={goalDaysInput}
                     onChange={(e) => setGoalDaysInput(e.target.value)}
-                    className="w-full px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-medium"
+                    className="w-full px-3 py-1.5 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-sm font-medium"
                   />
                 </div>
                 <button
                   type="submit"
-                  className="py-2 px-3 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold"
+                  className="py-2 px-3 rounded-lg bg-neutral-900 dark:bg-neutral-100 hover:bg-neutral-800 dark:hover:bg-neutral-200 text-white dark:text-neutral-900 text-xs font-semibold"
                 >
                   Actualizar Meta
                 </button>
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-sm pt-1">
-                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800">
-                  <div className="text-xs text-slate-500 dark:text-slate-400">Meta</div>
+                <div className="p-3 rounded-xl bg-neutral-50 dark:bg-neutral-800">
+                  <div className="text-xs text-neutral-500 dark:text-neutral-400">Meta</div>
                   <div className="font-bold font-mono">{formatCOP(goal.targetAmount)}</div>
                 </div>
-                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800">
-                  <div className="text-xs text-slate-500 dark:text-slate-400">Acumulado</div>
-                  <div className="font-bold font-mono text-teal-700 dark:text-teal-400">
+                <div className="p-3 rounded-xl bg-neutral-50 dark:bg-neutral-800">
+                  <div className="text-xs text-neutral-500 dark:text-neutral-400">Acumulado</div>
+                  <div className="font-bold font-mono text-neutral-900 dark:text-neutral-100">
                     {formatCOP(goal.accumulatedSales)}
                   </div>
                 </div>
-                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800">
-                  <div className="text-xs text-slate-500 dark:text-slate-400">Ganancia Mes</div>
+                <div className="p-3 rounded-xl bg-neutral-50 dark:bg-neutral-800">
+                  <div className="text-xs text-neutral-500 dark:text-neutral-400">Ganancia Mes</div>
                   <div className="font-bold font-mono text-emerald-700 dark:text-emerald-400">
                     {formatCOP(goal.accumulatedCommission)}
                   </div>
@@ -906,15 +903,15 @@ export const VendorPanel: React.FC<Props> = ({ user, onToast }) => {
             </form>
           )}
 
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
-            <div className="p-4 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 space-y-3">
+          <div className="bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800 shadow-sm overflow-hidden">
+            <div className="p-4 bg-neutral-50 dark:bg-neutral-800/60 border-b border-neutral-200 dark:border-neutral-800 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-semibold text-sm">Historial de Ventas</span>
                 <div className="flex flex-wrap items-center gap-2">
                   <select
                     value={filterMode}
                     onChange={(e) => setFilterMode(e.target.value as any)}
-                    className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-semibold bg-white dark:bg-slate-900"
+                    className="px-3 py-1.5 rounded-lg border border-neutral-300 dark:border-neutral-700 text-xs font-semibold bg-white dark:bg-neutral-900"
                   >
                     <option value="last5">Últimos 5 días</option>
                     <option value="month">Este mes</option>
@@ -928,7 +925,7 @@ export const VendorPanel: React.FC<Props> = ({ user, onToast }) => {
                       max={2100}
                       value={filterYear}
                       onChange={(e) => setFilterYear(e.target.value)}
-                      className="w-24 px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-mono bg-white dark:bg-slate-900"
+                      className="w-24 px-2.5 py-1.5 rounded-lg border border-neutral-300 dark:border-neutral-700 text-xs font-mono bg-white dark:bg-neutral-900"
                     />
                   )}
                   {filterMode === 'date' && (
@@ -936,7 +933,7 @@ export const VendorPanel: React.FC<Props> = ({ user, onToast }) => {
                       type="date"
                       value={filterDate}
                       onChange={(e) => setFilterDate(e.target.value)}
-                      className="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-mono bg-white dark:bg-slate-900"
+                      className="px-2.5 py-1.5 rounded-lg border border-neutral-300 dark:border-neutral-700 text-xs font-mono bg-white dark:bg-neutral-900"
                     />
                   )}
                 </div>
@@ -948,16 +945,16 @@ export const VendorPanel: React.FC<Props> = ({ user, onToast }) => {
                 const sumComm = visibleList.reduce((s, r) => s + r.totalCommission, 0);
                 return (
                   <div className="grid grid-cols-2 gap-2.5">
-                    <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
-                      <div className="text-xs text-slate-500 dark:text-slate-400">
+                    <div className="p-3 rounded-xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700">
+                      <div className="text-xs text-neutral-500 dark:text-neutral-400">
                         Sumatoria Ventas (filtro)
                       </div>
-                      <div className="text-base font-bold font-mono text-teal-700 dark:text-teal-400">
+                      <div className="text-base font-bold font-mono text-neutral-900 dark:text-neutral-100">
                         {formatCOP(sumSales)}
                       </div>
                     </div>
-                    <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
-                      <div className="text-xs text-slate-500 dark:text-slate-400">
+                    <div className="p-3 rounded-xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700">
+                      <div className="text-xs text-neutral-500 dark:text-neutral-400">
                         Sumatoria Ganancia (filtro)
                       </div>
                       <div className="text-base font-bold font-mono text-emerald-700 dark:text-emerald-400">
@@ -969,18 +966,18 @@ export const VendorPanel: React.FC<Props> = ({ user, onToast }) => {
               })()}
             </div>
             {history.length === 0 ? (
-              <div className="p-8 text-center text-slate-400 text-sm">
+              <div className="p-8 text-center text-neutral-400 text-sm">
                 {filterMode === 'date'
                   ? 'Sin datos en esta fecha.'
                   : 'No hay liquidaciones registradas para este filtro.'}
               </div>
             ) : (
-              <div className="divide-y divide-slate-100 dark:divide-slate-800">
+              <div className="divide-y divide-neutral-100 dark:divide-neutral-800">
                 {(filterMode === 'last5' ? history.slice(0, 5) : history).map((item) => (
                   <div
                     key={item.clientId}
                     onClick={() => setSelectedDay(item)}
-                    className="p-4 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-800/40 cursor-pointer"
+                    className="p-4 flex items-center justify-between hover:bg-neutral-50 dark:hover:bg-neutral-800/40 cursor-pointer"
                   >
                     <div>
                       <div className="font-bold flex items-center gap-2 text-sm">
@@ -991,16 +988,16 @@ export const VendorPanel: React.FC<Props> = ({ user, onToast }) => {
                           </span>
                         )}
                       </div>
-                      <div className="text-xs text-slate-500 dark:text-slate-400">
+                      <div className="text-xs text-neutral-500 dark:text-neutral-400">
                         {item.items.length} producto(s) · Ganancia: {formatCOP(item.totalCommission)}
                       </div>
                     </div>
                     <div className="text-right">
-                      <div className="font-bold font-mono text-teal-700 dark:text-teal-400">
+                      <div className="font-bold font-mono text-neutral-900 dark:text-neutral-100">
                         {formatCOP(item.totalAmount)}
                       </div>
                       {canCountCash && (
-                        <div className="text-xs text-slate-500 dark:text-slate-400 font-mono">
+                        <div className="text-xs text-neutral-500 dark:text-neutral-400 font-mono">
                           Cuadre: {formatCOP(item.cashDifference)}
                         </div>
                       )}
@@ -1016,29 +1013,29 @@ export const VendorPanel: React.FC<Props> = ({ user, onToast }) => {
       {/* Modal detalle de lo vendido en un día */}
       {selectedDay && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+          <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between border-b border-neutral-100 dark:border-neutral-800 pb-3">
               <div>
                 <h3 className="font-bold">Liquidación del {selectedDay.date}</h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
+                <p className="text-xs text-neutral-500 dark:text-neutral-400">
                   Detalle de productos vendidos y totales
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setSelectedDay(null)}
-                className="text-slate-400 hover:text-slate-600"
+                className="text-neutral-400 hover:text-neutral-600"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="max-h-60 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800 rounded-xl border border-slate-200 dark:border-slate-800 text-sm">
+            <div className="max-h-60 overflow-y-auto divide-y divide-neutral-100 dark:divide-neutral-800 rounded-xl border border-neutral-200 dark:border-neutral-800 text-sm">
               {selectedDay.items.map((it, i) => (
                 <div key={i} className="p-3 flex items-center justify-between">
                   <div>
                     <div className="font-semibold">{it.productName}</div>
-                    <div className="text-xs text-slate-500 dark:text-slate-400">
+                    <div className="text-xs text-neutral-500 dark:text-neutral-400">
                       {it.quantity} × {formatCOP(it.unitPrice)} (Com: {formatCOP(it.unitCommission)})
                     </div>
                   </div>
@@ -1055,9 +1052,9 @@ export const VendorPanel: React.FC<Props> = ({ user, onToast }) => {
             </div>
 
             <div className="grid grid-cols-2 gap-2.5 text-sm">
-              <div className="p-3 rounded-xl bg-teal-50 dark:bg-teal-900/30">
-                <div className="text-xs text-teal-700 dark:text-teal-300">Total a liquidar</div>
-                <div className="font-bold font-mono text-teal-900 dark:text-teal-100">
+              <div className="p-3 rounded-xl bg-neutral-100 dark:bg-neutral-800">
+                <div className="text-xs text-neutral-700 dark:text-neutral-300">Total a liquidar</div>
+                <div className="font-bold font-mono text-neutral-900 dark:text-neutral-300 dark:text-neutral-600">
                   {formatCOP(selectedDay.totalAmount)}
                 </div>
               </div>
@@ -1070,7 +1067,7 @@ export const VendorPanel: React.FC<Props> = ({ user, onToast }) => {
             </div>
 
             {canCountCash && (
-              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800 text-xs flex justify-between font-mono">
+              <div className="p-3 rounded-xl bg-neutral-50 dark:bg-neutral-800 text-xs flex justify-between font-mono">
                 <span>Efectivo: <strong>{formatCOP(selectedDay.totalCash)}</strong></span>
                 <span>Cuadre: <strong>{formatCOP(selectedDay.cashDifference)}</strong></span>
               </div>
@@ -1080,14 +1077,14 @@ export const VendorPanel: React.FC<Props> = ({ user, onToast }) => {
               <button
                 type="button"
                 onClick={() => setSelectedDay(null)}
-                className="flex-1 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-semibold"
+                className="flex-1 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 text-sm font-semibold"
               >
                 Cerrar
               </button>
               <button
                 type="button"
                 onClick={() => handleLoadSaleForEdit(selectedDay)}
-                className="flex-1 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold"
+                className="flex-1 py-2.5 rounded-xl bg-neutral-900 dark:bg-neutral-100 hover:bg-neutral-800 dark:hover:bg-neutral-200 text-white dark:text-neutral-900 text-sm font-semibold"
               >
                 Editar esta venta
               </button>
@@ -1099,44 +1096,44 @@ export const VendorPanel: React.FC<Props> = ({ user, onToast }) => {
       {/* Modal buscador para agregar otro producto */}
       {showAddModal && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-3">
+          <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="font-bold">Agregar otro producto</h3>
               <button
                 type="button"
                 onClick={() => setShowAddModal(false)}
-                className="text-slate-400 hover:text-slate-600"
+                className="text-neutral-400 hover:text-neutral-600"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <div className="relative">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+              <Search className="w-4 h-4 text-neutral-400 absolute left-3 top-3" />
               <input
                 type="text"
                 autoFocus
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Escribe para buscar (ej: Bufala, Campesino, Kumis)..."
-                className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm focus:ring-2 focus:ring-teal-500 outline-none"
+                className="w-full pl-9 pr-3 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-sm focus:ring-2 focus:ring-neutral-900 dark:ring-neutral-100 outline-none"
               />
             </div>
 
-            <div className="max-h-64 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800 rounded-xl border border-slate-200 dark:border-slate-800">
+            <div className="max-h-64 overflow-y-auto divide-y divide-neutral-100 dark:divide-neutral-800 rounded-xl border border-neutral-200 dark:border-neutral-800">
               {availableToAdd.length === 0 ? (
-                <div className="p-6 text-center text-sm text-slate-400">
+                <div className="p-6 text-center text-sm text-neutral-400">
                   No se encontraron productos disponibles.
                 </div>
               ) : (
                 availableToAdd.map((p) => (
                   <div
                     key={p.id}
-                    className="p-3 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-800/50"
+                    className="p-3 flex items-center justify-between hover:bg-neutral-50 dark:hover:bg-neutral-800/50"
                   >
                     <div>
                       <div className="font-semibold text-sm">{p.name}</div>
-                      <div className="text-xs text-slate-500 dark:text-slate-400">
+                      <div className="text-xs text-neutral-500 dark:text-neutral-400">
                         {formatCOP(p.price)} · Com: {formatCOP(p.commission)}
                       </div>
                     </div>
@@ -1147,7 +1144,7 @@ export const VendorPanel: React.FC<Props> = ({ user, onToast }) => {
                         setQuantities((prev) => ({ ...prev, [p.id]: (prev[p.id] || 0) + 1 }));
                         setShowAddModal(false);
                       }}
-                      className="px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold"
+                      className="px-3 py-1.5 rounded-lg bg-neutral-900 dark:bg-neutral-100 hover:bg-neutral-800 dark:hover:bg-neutral-200 text-white dark:text-neutral-900 text-xs font-semibold"
                     >
                       + Agregar
                     </button>

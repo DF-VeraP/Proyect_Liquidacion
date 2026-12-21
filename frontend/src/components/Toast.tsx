@@ -1,5 +1,4 @@
 import React, { useEffect } from 'react';
-import { CheckCircle2, AlertCircle } from 'lucide-react';
 
 export interface ToastMessage {
   id: number;
@@ -27,18 +26,13 @@ export const Toast: React.FC<Props> = ({ toast, onClose }) => {
   return (
     <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 w-full max-w-sm pointer-events-none">
       <div
-        className={`flex items-center gap-2.5 px-4 py-3 rounded-2xl shadow-xl text-sm font-semibold border ${
+        className={`px-4 py-3 rounded-2xl shadow-xl text-sm font-semibold text-center border ${
           isError
             ? 'bg-red-600 text-white border-red-500'
-            : 'bg-slate-900 dark:bg-teal-600 text-white border-slate-700 dark:border-teal-500'
+            : 'bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-900 border-neutral-700 dark:border-neutral-300'
         }`}
       >
-        {isError ? (
-          <AlertCircle className="w-4 h-4 shrink-0" />
-        ) : (
-          <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-300" />
-        )}
-        <span>{toast.text}</span>
+        {toast.text}
       </div>
     </div>
   );

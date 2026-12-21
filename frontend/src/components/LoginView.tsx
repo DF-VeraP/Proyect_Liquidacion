@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Lock, Mail, KeyRound, X, AlertCircle, CheckCircle2, Eye, EyeOff } from 'lucide-react';
+import { X, Eye, EyeOff } from 'lucide-react';
 import { apiRequest, setStoredToken } from '../lib/api';
 import { User } from '../types';
 
@@ -8,7 +8,6 @@ interface Props {
 }
 
 export const LoginView: React.FC<Props> = ({ onLoginSuccess }) => {
-  // Entrada progresiva web antes de mostrar el login
   const [showIntro, setShowIntro] = useState(true);
 
   const [email, setEmail] = useState('');
@@ -26,7 +25,7 @@ export const LoginView: React.FC<Props> = ({ onLoginSuccess }) => {
   const [countdown, setCountdown] = useState<number>(0);
 
   useEffect(() => {
-    const timer = setTimeout(() => setShowIntro(false), 1800);
+    const timer = setTimeout(() => setShowIntro(false), 1650);
     return () => clearTimeout(timer);
   }, []);
 
@@ -80,115 +79,106 @@ export const LoginView: React.FC<Props> = ({ onLoginSuccess }) => {
     }
   }
 
+  // Entrada progresiva minimalista y elegante
   if (showIntro) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-teal-700 via-teal-800 to-slate-900 p-6 text-white">
-        <div className="max-w-md w-full text-center space-y-5">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-white/15 backdrop-blur-sm border border-white/20 shadow-lg">
-            <KeyRound className="w-8 h-8 text-teal-200" />
+      <div className="min-h-screen flex items-center justify-center bg-neutral-100 dark:bg-neutral-950 p-6 text-neutral-900 dark:text-neutral-100">
+        <div className="max-w-xs w-full text-center space-y-5">
+          <div className="w-12 h-12 rounded-2xl bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-900 mx-auto flex items-center justify-center font-bold text-lg tracking-tight">
+            LD
           </div>
-          <div className="space-y-2">
-            <h1 className="text-3xl font-extrabold tracking-tight">Liquidación Diaria</h1>
-            <p className="text-sm text-teal-100/90">
-              Control de entregas, comisiones, cuadre de caja y metas mensuales en Web y Android.
+          <div className="space-y-1">
+            <h1 className="text-xl font-bold tracking-tight">Liquidación Diaria</h1>
+            <p className="text-xs text-neutral-500 dark:text-neutral-400">
+              Iniciando espacio de trabajo...
             </p>
           </div>
-          <div className="w-56 h-2 bg-white/20 rounded-full overflow-hidden mx-auto">
-            <div className="h-full bg-teal-300 rounded-full animate-intro-progress" />
+          <div className="w-full h-1 bg-neutral-200 dark:bg-neutral-800 rounded-full overflow-hidden">
+            <div className="h-full bg-neutral-900 dark:bg-neutral-100 rounded-full animate-intro-progress" />
           </div>
-          <p className="text-xs text-teal-200/90">Preparando acceso seguro...</p>
-          <button
-            type="button"
-            onClick={() => setShowIntro(false)}
-            className="text-xs text-teal-200 hover:text-white underline"
-          >
-            Continuar ahora →
-          </button>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-teal-700 via-teal-800 to-slate-900 p-4">
-      <div className="w-full max-w-4xl bg-white rounded-3xl shadow-2xl overflow-hidden grid md:grid-cols-2">
+    <div className="min-h-screen flex items-center justify-center bg-neutral-100 dark:bg-neutral-950 p-4 text-neutral-900 dark:text-neutral-100">
+      <div className="w-full max-w-4xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-3xl shadow-sm overflow-hidden grid md:grid-cols-2">
         {/* Panel izquierdo (Web escritorio) */}
-        <div className="hidden md:flex flex-col justify-between p-10 bg-teal-700 text-white">
+        <div className="hidden md:flex flex-col justify-between p-10 bg-neutral-900 dark:bg-neutral-950 text-white">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center">
-              <KeyRound className="w-5 h-5" />
+            <div className="w-9 h-9 rounded-xl bg-white text-neutral-900 flex items-center justify-center font-bold text-sm">
+              LD
             </div>
-            <span className="font-bold text-lg">Liquidación Diaria</span>
+            <span className="font-semibold text-base">Liquidación Diaria</span>
           </div>
 
           <div className="space-y-3">
-            <h2 className="text-3xl font-extrabold leading-tight">
-              Tus liquidaciones al día, en Web y Android, incluso sin internet.
+            <h2 className="text-3xl font-bold leading-tight">
+              Tus liquidaciones al día, en Web y Android.
             </h2>
-            <p className="text-sm text-teal-100 leading-relaxed">
-              Registra productos sacados, calcula tus comisiones al instante, realiza el cuadre por denominación y sigue tu meta mensual.
+            <p className="text-sm text-neutral-400 leading-relaxed">
+              Registra entregas, calcula comisiones al instante, cuadra efectivo por denominación y controla tu meta mensual incluso sin internet.
             </p>
           </div>
 
-          <div className="text-xs text-teal-200 flex items-center gap-4">
-            <span>• PWA Offline / Online</span>
-            <span>• Seguridad SMTP</span>
+          <div className="text-xs text-neutral-500 flex items-center gap-4">
+            <span>PWA Offline / Online</span>
+            <span>·</span>
+            <span>Acceso seguro</span>
           </div>
         </div>
 
         {/* Panel derecho: Formulario Login */}
         <div className="p-6 sm:p-10 flex flex-col justify-center">
           <div className="mb-6">
-            <div className="md:hidden inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-teal-600 text-white mb-3">
-              <KeyRound className="w-6 h-6" />
+            <div className="md:hidden w-11 h-11 rounded-2xl bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-900 flex items-center justify-center font-bold text-sm mb-3">
+              LD
             </div>
-            <h1 className="text-2xl font-bold text-slate-900">Iniciar sesión</h1>
-            <p className="text-sm text-slate-500 mt-1">
+            <h1 className="text-2xl font-bold">Iniciar sesión</h1>
+            <p className="text-sm text-neutral-500 dark:text-neutral-400 mt-1">
               Ingresa con tu correo y contraseña o código temporal de 4 dígitos
             </p>
           </div>
 
           {error && (
-            <div className="mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm flex items-start gap-2">
-              <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
-              <span>{error}</span>
+            <div className="mb-4 p-3 rounded-xl bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-900 text-red-700 dark:text-red-300 text-sm">
+              {error}
             </div>
           )}
 
           <form onSubmit={handleLogin} className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Correo electrónico</label>
-              <div className="relative">
-                <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-3.5" />
-                <input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="vendedor@empresa.com"
-                  className="w-full pl-10 pr-3 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none"
-                />
-              </div>
+              <label className="block text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-1">
+                Correo electrónico
+              </label>
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="vendedor@empresa.com"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 focus:ring-2 focus:ring-neutral-900 dark:focus:ring-neutral-100 outline-none"
+              />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">
+              <label className="block text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-1">
                 Contraseña o código de 4 dígitos
               </label>
               <div className="relative">
-                <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-3.5" />
                 <input
                   type={showPassword ? 'text' : 'password'}
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none"
+                  className="w-full pl-3.5 pr-10 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 focus:ring-2 focus:ring-neutral-900 dark:focus:ring-neutral-100 outline-none"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
-                  className="absolute right-3 top-3 text-slate-400 hover:text-slate-600"
+                  className="absolute right-3 top-3 text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200"
                   title={showPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
                 >
                   {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
@@ -199,7 +189,7 @@ export const LoginView: React.FC<Props> = ({ onLoginSuccess }) => {
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold transition disabled:opacity-60"
+              className="w-full py-3 rounded-xl bg-neutral-900 dark:bg-neutral-100 hover:bg-neutral-800 dark:hover:bg-neutral-200 text-white dark:text-neutral-900 font-semibold transition disabled:opacity-60"
             >
               {loading ? 'Ingresando...' : 'Iniciar sesión'}
             </button>
@@ -214,7 +204,7 @@ export const LoginView: React.FC<Props> = ({ onLoginSuccess }) => {
                 setForgotSuccess(null);
                 setShowForgot(true);
               }}
-              className="text-sm font-medium text-teal-700 hover:text-teal-800 hover:underline"
+              className="text-sm font-medium text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100 underline"
             >
               ¿Olvidaste tu contraseña?
             </button>
@@ -225,40 +215,35 @@ export const LoginView: React.FC<Props> = ({ onLoginSuccess }) => {
       {/* Ventana emergente: Olvidé mi contraseña */}
       {showForgot && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl relative">
+          <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl max-w-md w-full p-6 shadow-2xl relative">
             <button
               type="button"
               onClick={() => setShowForgot(false)}
-              className="absolute right-4 top-4 text-slate-400 hover:text-slate-600"
+              className="absolute right-4 top-4 text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200"
             >
               <X className="w-5 h-5" />
             </button>
 
-            <h2 className="text-lg font-bold text-slate-900">Recuperar contraseña</h2>
-            <p className="text-sm text-slate-500 mt-1">
+            <h2 className="text-lg font-bold">Recuperar contraseña</h2>
+            <p className="text-sm text-neutral-500 dark:text-neutral-400 mt-1">
               Digita tu correo registrado. Si existe, recibirás un código temporal de 4 dígitos válido por{' '}
               <strong>55 segundos</strong>.
             </p>
 
             {forgotError && (
-              <div className="mt-3 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">
+              <div className="mt-3 p-3 rounded-xl bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-900 text-red-700 dark:text-red-300 text-sm">
                 {forgotError}
               </div>
             )}
 
             {forgotSuccess && (
-              <div className="mt-3 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm space-y-1">
-                <div className="flex items-center gap-2 font-medium">
-                  <CheckCircle2 className="w-4 h-4 shrink-0" />
-                  <span>{forgotSuccess}</span>
-                </div>
+              <div className="mt-3 p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-900 text-emerald-800 dark:text-emerald-300 text-sm space-y-1">
+                <div className="font-medium">{forgotSuccess}</div>
                 {countdown > 0 ? (
-                  <p className="text-xs font-semibold text-emerald-700">
-                    Tiempo restante del código: {countdown}s
-                  </p>
+                  <p className="text-xs font-semibold">Tiempo restante: {countdown}s</p>
                 ) : (
-                  <p className="text-xs font-semibold text-amber-700">
-                    El código ha expirado. Puedes solicitar otro.
+                  <p className="text-xs font-semibold text-amber-700 dark:text-amber-300">
+                    El código expiró. Puedes solicitar otro.
                   </p>
                 )}
               </div>
@@ -271,20 +256,20 @@ export const LoginView: React.FC<Props> = ({ onLoginSuccess }) => {
                 value={forgotEmail}
                 onChange={(e) => setForgotEmail(e.target.value)}
                 placeholder="tucorreo@empresa.com"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 outline-none"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 outline-none"
               />
               <div className="flex gap-2">
                 <button
                   type="button"
                   onClick={() => setShowForgot(false)}
-                  className="flex-1 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-medium hover:bg-slate-50"
+                  className="flex-1 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 font-medium"
                 >
                   Cerrar
                 </button>
                 <button
                   type="submit"
                   disabled={forgotLoading}
-                  className="flex-1 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold disabled:opacity-60"
+                  className="flex-1 py-2.5 rounded-xl bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-900 font-semibold disabled:opacity-60"
                 >
                   {forgotLoading ? 'Enviando...' : 'Enviar código'}
                 </button>

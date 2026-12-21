@@ -48,25 +48,26 @@ export default function App() {
     []
   );
 
-  const handleLogout = useCallback(async (reason?: string) => {
-    setStoredToken(null);
-    localStorage.removeItem('liq_user');
-    try {
-      await localDb.liquidations.clear();
-    } catch {
-      // ignore
-    }
-    setUser(null);
-    setView('main');
-    if (reason) {
-      showToast(reason, 'error', 2500);
-    }
-  }, [showToast]);
+  const handleLogout = useCallback(
+    async (reason?: string) => {
+      setStoredToken(null);
+      localStorage.removeItem('liq_user');
+      try {
+        await localDb.liquidations.clear();
+      } catch {
+        // ignore
+      }
+      setUser(null);
+      setView('main');
+      if (reason) {
+        showToast(reason, 'error', 2500);
+      }
+    },
+    [showToast]
+  );
 
-  // Tiempo límite por inactividad de sesión: 30 minutos para todos los roles
   useEffect(() => {
     if (!user) return;
-
     let timer: ReturnType<typeof setTimeout>;
     const resetTimer = () => {
       clearTimeout(timer);
@@ -85,7 +86,6 @@ export default function App() {
     };
   }, [user, handleLogout]);
 
-  // Refrescar sesión al abrir si hay conexión
   useEffect(() => {
     if (!getStoredToken() || !navigator.onLine) return;
     apiRequest<{ user: User }>('/auth/me')
@@ -128,14 +128,14 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors">
-      <header className="bg-teal-700 dark:bg-slate-900 border-b border-teal-800/30 dark:border-slate-800 text-white shadow-sm sticky top-0 z-30 mb-4">
+    <div className="min-h-screen bg-neutral-100 dark:bg-neutral-950 text-neutral-900 dark:text-neutral-100 transition-colors">
+      <header className="bg-white dark:bg-neutral-900 border-b border-neutral-200 dark:border-neutral-800 sticky top-0 z-30 mb-4">
         <div className="max-w-6xl mx-auto px-3 sm:px-4 py-3 flex items-center justify-between gap-2">
           <div className="min-w-0">
-            <h1 className="font-bold text-base sm:text-lg leading-tight truncate">
+            <h1 className="font-bold text-base sm:text-lg leading-tight truncate text-neutral-900 dark:text-neutral-100">
               Liquidación Diaria
             </h1>
-            <p className="text-xs text-teal-100 dark:text-slate-400 truncate">
+            <p className="text-xs text-neutral-500 dark:text-neutral-400 truncate">
               {user.name} · {user.role === 'ADMIN' ? 'Administrador' : 'Vendedor'}
             </p>
           </div>
@@ -144,19 +144,19 @@ export default function App() {
             <button
               type="button"
               onClick={() => setDarkMode((prev) => !prev)}
-              className="p-2 rounded-lg bg-teal-800/70 dark:bg-slate-800 hover:bg-teal-900 dark:hover:bg-slate-700 transition"
+              className="p-2 rounded-xl bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-200 hover:bg-neutral-200 dark:hover:bg-neutral-700 transition"
               title={darkMode ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
             >
-              {darkMode ? <Sun className="w-4 h-4 text-amber-300" /> : <Moon className="w-4 h-4" />}
+              {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
 
             <button
               type="button"
               onClick={() => setView(view === 'profile' ? 'main' : 'profile')}
-              className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition ${
+              className={`px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition ${
                 view === 'profile'
-                  ? 'bg-white text-teal-800 dark:bg-teal-600 dark:text-white'
-                  : 'bg-teal-800/70 dark:bg-slate-800 hover:bg-teal-900 dark:hover:bg-slate-700'
+                  ? 'bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900'
+                  : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-200 hover:bg-neutral-200 dark:hover:bg-neutral-700'
               }`}
               title="Mis datos personales"
             >
@@ -167,7 +167,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => handleLogout()}
-              className="p-2 rounded-lg bg-teal-800/70 dark:bg-slate-800 hover:bg-red-600 transition"
+              className="p-2 rounded-xl bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-200 hover:bg-red-600 hover:text-white transition"
               title="Cerrar sesión"
             >
               <LogOut className="w-4 h-4" />

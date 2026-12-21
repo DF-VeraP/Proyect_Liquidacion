@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+﻿import React, { useEffect, useState } from 'react';
 import {
   Users,
   Package,
@@ -236,40 +236,36 @@ export const AdminPanel: React.FC<Props> = ({ onToast }) => {
 
   return (
     <div className="max-w-6xl mx-auto pb-16 space-y-5">
-      {/* Navegación Admin */}
+      {/* Navegación Admin (sin iconos) */}
       <div className="flex gap-2 overflow-x-auto pb-1">
         {[
-          { id: 'summary', label: 'Resumen', icon: BarChart3 },
-          { id: 'users', label: 'Vendedores', icon: Users },
-          { id: 'products', label: 'Productos', icon: Package },
-          { id: 'ips', label: `IPs Bloqueadas (${ipBlocks.length})`, icon: ShieldBan },
-        ].map((t) => {
-          const Icon = t.icon;
-          return (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setTab(t.id as any)}
-              className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2 whitespace-nowrap transition ${
-                tab === t.id
-                  ? 'bg-teal-700 text-white shadow-sm'
-                  : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
-              }`}
-            >
-              <Icon className="w-4 h-4" />
-              {t.label}
-            </button>
-          );
-        })}
+          { id: 'summary', label: 'Resumen' },
+          { id: 'users', label: 'Vendedores' },
+          { id: 'products', label: 'Productos' },
+          { id: 'ips', label: `IPs Bloqueadas (${ipBlocks.length})` },
+        ].map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            onClick={() => setTab(t.id as any)}
+            className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition ${
+              tab === t.id
+                ? 'bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900 shadow-sm'
+                : 'bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800'
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
       </div>
 
       {/* TAB: RESUMEN */}
       {tab === 'summary' && (
         <div className="space-y-4">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800 p-4 flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="font-bold text-base">Resumen de Liquidaciones</h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-neutral-500 dark:text-neutral-400">
                 Filtra por mes o por vendedor para revisar ventas y cuadres
               </p>
             </div>
@@ -278,12 +274,12 @@ export const AdminPanel: React.FC<Props> = ({ onToast }) => {
                 type="month"
                 value={month}
                 onChange={(e) => setMonth(e.target.value)}
-                className="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm"
+                className="px-3 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-xs sm:text-sm"
               />
               <select
                 value={filterUserId}
                 onChange={(e) => setFilterUserId(e.target.value)}
-                className="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm"
+                className="px-3 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-xs sm:text-sm"
               >
                 <option value="">Todos los vendedores</option>
                 {users
@@ -298,23 +294,23 @@ export const AdminPanel: React.FC<Props> = ({ onToast }) => {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="bg-teal-700 text-white rounded-2xl p-4 shadow-sm">
-              <div className="text-xs uppercase text-teal-100">Total a Liquidar</div>
+            <div className="bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-900 rounded-2xl p-4 shadow-sm">
+              <div className="text-xs uppercase text-neutral-300 dark:text-neutral-600">Total a Liquidar</div>
               <div className="text-2xl font-bold font-mono mt-1">{formatCOP(totalLiquidado)}</div>
             </div>
             <div className="bg-emerald-600 text-white rounded-2xl p-4 shadow-sm">
               <div className="text-xs uppercase text-emerald-100">Total Comisiones</div>
               <div className="text-2xl font-bold font-mono mt-1">{formatCOP(totalComisiones)}</div>
             </div>
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
-              <div className="text-xs uppercase text-slate-500 dark:text-slate-400">Liquidaciones</div>
+            <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-4 shadow-sm">
+              <div className="text-xs uppercase text-neutral-500 dark:text-neutral-400">Liquidaciones</div>
               <div className="text-2xl font-bold font-mono mt-1">{liquidations.length}</div>
             </div>
           </div>
 
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-x-auto shadow-sm">
+          <div className="bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800 overflow-x-auto shadow-sm">
             <table className="w-full text-xs sm:text-sm text-left">
-              <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400">
+              <thead className="bg-neutral-50 dark:bg-neutral-800/60 border-b border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-400">
                 <tr>
                   <th className="px-4 py-3">Fecha</th>
                   <th className="px-4 py-3">Vendedor</th>
@@ -324,12 +320,12 @@ export const AdminPanel: React.FC<Props> = ({ onToast }) => {
                   <th className="px-4 py-3 text-right">Cuadre</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+              <tbody className="divide-y divide-neutral-100 dark:divide-neutral-800">
                 {liquidations.map((l) => (
-                  <tr key={l.id || l.clientId} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                  <tr key={l.id || l.clientId} className="hover:bg-neutral-50 dark:hover:bg-neutral-800/40">
                     <td className="px-4 py-3 font-medium font-mono">{l.date}</td>
                     <td className="px-4 py-3">{l.user?.name || '-'}</td>
-                    <td className="px-4 py-3 text-right font-bold font-mono text-teal-700 dark:text-teal-400">
+                    <td className="px-4 py-3 text-right font-bold font-mono text-neutral-900 dark:text-neutral-100">
                       {formatCOP(l.totalAmount)}
                     </td>
                     <td className="px-4 py-3 text-right font-mono text-emerald-700 dark:text-emerald-400">
@@ -343,7 +339,7 @@ export const AdminPanel: React.FC<Props> = ({ onToast }) => {
                 ))}
                 {liquidations.length === 0 && (
                   <tr>
-                    <td colSpan={6} className="px-4 py-8 text-center text-slate-400">
+                    <td colSpan={6} className="px-4 py-8 text-center text-neutral-400">
                       Sin registros para este filtro.
                     </td>
                   </tr>
@@ -359,10 +355,10 @@ export const AdminPanel: React.FC<Props> = ({ onToast }) => {
         <div className="space-y-4">
           <form
             onSubmit={handleCreateVendor}
-            className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 space-y-3 shadow-sm"
+            className="bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800 p-4 space-y-3 shadow-sm"
           >
             <h3 className="font-bold text-sm flex items-center gap-2">
-              <UserPlus className="w-5 h-5 text-teal-600" />
+              <UserPlus className="w-5 h-5 text-neutral-700 dark:text-neutral-300" />
               Registrar nuevo vendedor
             </h3>
             <div className="grid sm:grid-cols-3 gap-3">
@@ -372,7 +368,7 @@ export const AdminPanel: React.FC<Props> = ({ onToast }) => {
                 placeholder="Nombre completo"
                 value={newVendorName}
                 onChange={(e) => setNewVendorName(e.target.value)}
-                className="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"
+                className="px-3 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-sm"
               />
               <input
                 type="email"
@@ -380,29 +376,29 @@ export const AdminPanel: React.FC<Props> = ({ onToast }) => {
                 placeholder="correo@vendedor.com"
                 value={newVendorEmail}
                 onChange={(e) => setNewVendorEmail(e.target.value)}
-                className="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"
+                className="px-3 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-sm"
               />
               <label className="flex items-center gap-2 text-xs sm:text-sm px-2">
                 <input
                   type="checkbox"
                   checked={newVendorCanCount}
                   onChange={(e) => setNewVendorCanCount(e.target.checked)}
-                  className="rounded accent-teal-600 w-4 h-4"
+                  className="rounded accent-neutral-900 dark:accent-neutral-100 w-4 h-4"
                 />
                 Permitir conteo por denominación
               </label>
             </div>
             <button
               type="submit"
-              className="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-semibold"
+              className="px-4 py-2 rounded-xl bg-neutral-900 dark:bg-neutral-100 hover:bg-neutral-800 dark:hover:bg-neutral-200 text-white dark:text-neutral-900 text-xs sm:text-sm font-semibold"
             >
               Crear y enviar código temporal (4 dígitos)
             </button>
           </form>
 
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-x-auto shadow-sm">
+          <div className="bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800 overflow-x-auto shadow-sm">
             <table className="w-full text-xs sm:text-sm text-left">
-              <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400">
+              <thead className="bg-neutral-50 dark:bg-neutral-800/60 border-b border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-400">
                 <tr>
                   <th className="px-4 py-3">Nombre</th>
                   <th className="px-4 py-3">Correo</th>
@@ -411,13 +407,13 @@ export const AdminPanel: React.FC<Props> = ({ onToast }) => {
                   <th className="px-4 py-3 text-right">Acciones</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+              <tbody className="divide-y divide-neutral-100 dark:divide-neutral-800">
                 {users
                   .filter((u) => u.role === 'VENDOR')
                   .map((u) => (
-                    <tr key={u.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                    <tr key={u.id} className="hover:bg-neutral-50 dark:hover:bg-neutral-800/40">
                       <td className="px-4 py-3 font-semibold">{u.name}</td>
-                      <td className="px-4 py-3 text-slate-600 dark:text-slate-400">{u.email}</td>
+                      <td className="px-4 py-3 text-neutral-600 dark:text-neutral-400">{u.email}</td>
                       <td className="px-4 py-3">
                         <span
                           className={`text-xs font-semibold px-2.5 py-0.5 rounded-full ${
@@ -439,14 +435,14 @@ export const AdminPanel: React.FC<Props> = ({ onToast }) => {
                           <button
                             type="button"
                             onClick={() => openEditVendor(u)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-teal-50 dark:bg-teal-900/40 text-teal-700 dark:text-teal-300 text-xs font-semibold hover:bg-teal-100"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-neutral-100 dark:bg-neutral-800 text-neutral-800 dark:text-neutral-200 text-xs font-semibold hover:bg-neutral-200 dark:hover:bg-neutral-700"
                           >
                             <Pencil className="w-3.5 h-3.5" /> Editar
                           </button>
                           <button
                             type="button"
                             onClick={() => handleResendCode(u.id)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-neutral-200 dark:border-neutral-700 text-xs font-semibold hover:bg-neutral-100 dark:hover:bg-neutral-800"
                           >
                             <RefreshCw className="w-3.5 h-3.5" /> Código
                           </button>
@@ -465,7 +461,7 @@ export const AdminPanel: React.FC<Props> = ({ onToast }) => {
         <div className="space-y-4">
           <form
             onSubmit={handleCreateProduct}
-            className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 grid sm:grid-cols-4 gap-3 shadow-sm"
+            className="bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800 p-4 grid sm:grid-cols-4 gap-3 shadow-sm"
           >
             <input
               type="text"
@@ -473,7 +469,7 @@ export const AdminPanel: React.FC<Props> = ({ onToast }) => {
               placeholder="Nombre del producto"
               value={newProdName}
               onChange={(e) => setNewProdName(e.target.value)}
-              className="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"
+              className="px-3 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-sm"
             />
             <input
               type="text"
@@ -482,7 +478,7 @@ export const AdminPanel: React.FC<Props> = ({ onToast }) => {
               placeholder="Precio empresa (ej. 12.550)"
               value={newProdPrice}
               onChange={(e) => setNewProdPrice(formatThousands(e.target.value))}
-              className="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-mono"
+              className="px-3 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-sm font-mono"
             />
             <input
               type="text"
@@ -491,21 +487,21 @@ export const AdminPanel: React.FC<Props> = ({ onToast }) => {
               placeholder="Comisión (ej. 1.950)"
               value={newProdComm}
               onChange={(e) => setNewProdComm(formatThousands(e.target.value))}
-              className="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-mono"
+              className="px-3 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-sm font-mono"
             />
             <button
               type="submit"
-              className="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold flex items-center justify-center gap-1.5"
+              className="px-4 py-2 rounded-xl bg-neutral-900 dark:bg-neutral-100 hover:bg-neutral-800 dark:hover:bg-neutral-200 text-white dark:text-neutral-900 text-sm font-semibold flex items-center justify-center gap-1.5"
             >
               <Plus className="w-4 h-4" /> Agregar
             </button>
           </form>
 
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-x-auto shadow-sm">
-            <div className="px-4 py-3 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+          <div className="bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800 overflow-x-auto shadow-sm">
+            <div className="px-4 py-3 bg-neutral-50 dark:bg-neutral-800/60 border-b border-neutral-200 dark:border-neutral-800 flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h3 className="font-bold text-sm">Precios y Comisiones</h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
+                <p className="text-xs text-neutral-500 dark:text-neutral-400">
                   Actualizar precios solo aplica a liquidaciones nuevas; las fechas anteriores conservan su valor histórico.
                 </p>
               </div>
@@ -513,14 +509,14 @@ export const AdminPanel: React.FC<Props> = ({ onToast }) => {
                 type="button"
                 disabled={savingPrices}
                 onClick={handleBatchUpdatePrices}
-                className="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-semibold flex items-center gap-1.5 disabled:opacity-60"
+                className="px-4 py-2 rounded-xl bg-neutral-900 dark:bg-neutral-100 hover:bg-neutral-800 dark:hover:bg-neutral-200 text-white dark:text-neutral-900 text-xs sm:text-sm font-semibold flex items-center gap-1.5 disabled:opacity-60"
               >
                 <Save className="w-4 h-4" />
                 {savingPrices ? 'Actualizando...' : 'Actualizar precios'}
               </button>
             </div>
             <table className="w-full text-xs sm:text-sm text-left">
-              <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400">
+              <thead className="bg-neutral-50 dark:bg-neutral-800/60 border-b border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-400">
                 <tr>
                   <th className="px-4 py-3">Producto</th>
                   <th className="px-4 py-3">Precio Empresa</th>
@@ -528,7 +524,7 @@ export const AdminPanel: React.FC<Props> = ({ onToast }) => {
                   <th className="px-4 py-3 text-center">Activo</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+              <tbody className="divide-y divide-neutral-100 dark:divide-neutral-800">
                 {products.map((p) => {
                   const draft = productDrafts[p.id] || {
                     price: formatThousands(p.price),
@@ -548,7 +544,7 @@ export const AdminPanel: React.FC<Props> = ({ onToast }) => {
                               [p.id]: { ...draft, price: formatThousands(e.target.value) },
                             }))
                           }
-                          className="w-28 px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-mono text-right"
+                          className="w-28 px-2.5 py-1.5 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 font-mono text-right"
                         />
                       </td>
                       <td className="px-4 py-2.5">
@@ -562,7 +558,7 @@ export const AdminPanel: React.FC<Props> = ({ onToast }) => {
                               [p.id]: { ...draft, commission: formatThousands(e.target.value) },
                             }))
                           }
-                          className="w-28 px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-mono text-right"
+                          className="w-28 px-2.5 py-1.5 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 font-mono text-right"
                         />
                       </td>
                       <td className="px-4 py-2.5 text-center">
@@ -570,7 +566,7 @@ export const AdminPanel: React.FC<Props> = ({ onToast }) => {
                           type="checkbox"
                           checked={p.active}
                           onChange={() => handleToggleProductActive(p)}
-                          className="w-4 h-4 accent-teal-600 cursor-pointer"
+                          className="w-4 h-4 accent-neutral-900 dark:accent-neutral-100 cursor-pointer"
                         />
                       </td>
                     </tr>
@@ -584,30 +580,30 @@ export const AdminPanel: React.FC<Props> = ({ onToast }) => {
 
       {/* TAB: IPS BLOQUEADAS */}
       {tab === 'ips' && (
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
-          <div className="px-4 py-3 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <div className="bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800 overflow-hidden shadow-sm">
+          <div className="px-4 py-3 bg-neutral-50 dark:bg-neutral-800/60 border-b border-neutral-200 dark:border-neutral-800 flex items-center justify-between">
             <span className="font-semibold text-sm">
               IPs bloqueadas (5 intentos fallidos = 10 min)
             </span>
             <button
               type="button"
               onClick={() => loadIpBlocks()}
-              className="text-xs font-semibold text-teal-700 dark:text-teal-400 hover:underline flex items-center gap-1"
+              className="text-xs font-semibold text-neutral-900 dark:text-neutral-100 hover:underline flex items-center gap-1"
             >
               <RefreshCw className="w-3.5 h-3.5" /> Actualizar
             </button>
           </div>
           {ipBlocks.length === 0 ? (
-            <div className="p-8 text-center text-slate-400 text-sm">
+            <div className="p-8 text-center text-neutral-400 text-sm">
               No hay IPs bloqueadas en este momento.
             </div>
           ) : (
-            <div className="divide-y divide-slate-100 dark:divide-slate-800">
+            <div className="divide-y divide-neutral-100 dark:divide-neutral-800">
               {ipBlocks.map((b) => (
                 <div key={b.id} className="p-4 flex items-center justify-between gap-3">
                   <div>
                     <div className="font-mono font-bold">{b.ip}</div>
-                    <div className="text-xs text-slate-500 dark:text-slate-400">
+                    <div className="text-xs text-neutral-500 dark:text-neutral-400">
                       Intentos fallidos: {b.failedAttempts} · Tiempo restante:{' '}
                       {Math.ceil(b.remainingSeconds / 60)} min
                     </div>
@@ -631,14 +627,14 @@ export const AdminPanel: React.FC<Props> = ({ onToast }) => {
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
           <form
             onSubmit={handleSaveVendorEdit}
-            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4"
+            className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4"
           >
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+            <div className="flex items-center justify-between border-b border-neutral-100 dark:border-neutral-800 pb-3">
               <h3 className="font-bold">Editar Vendedor</h3>
               <button
                 type="button"
                 onClick={() => setEditingVendor(null)}
-                className="text-slate-400 hover:text-slate-600"
+                className="text-neutral-400 hover:text-neutral-600"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -652,7 +648,7 @@ export const AdminPanel: React.FC<Props> = ({ onToast }) => {
                   required
                   value={editName}
                   onChange={(e) => setEditName(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"
+                  className="w-full px-3 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-sm"
                 />
               </div>
               <div>
@@ -662,7 +658,7 @@ export const AdminPanel: React.FC<Props> = ({ onToast }) => {
                   required
                   value={editEmail}
                   onChange={(e) => setEditEmail(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"
+                  className="w-full px-3 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-sm"
                 />
               </div>
               <label className="flex items-center gap-2 text-sm pt-1">
@@ -670,7 +666,7 @@ export const AdminPanel: React.FC<Props> = ({ onToast }) => {
                   type="checkbox"
                   checked={editCanCount}
                   onChange={(e) => setEditCanCount(e.target.checked)}
-                  className="w-4 h-4 accent-teal-600"
+                  className="w-4 h-4 accent-neutral-900 dark:accent-neutral-100"
                 />
                 Permitir conteo de dinero por denominación
               </label>
@@ -679,7 +675,7 @@ export const AdminPanel: React.FC<Props> = ({ onToast }) => {
                   type="checkbox"
                   checked={editActive}
                   onChange={(e) => setEditActive(e.target.checked)}
-                  className="w-4 h-4 accent-teal-600"
+                  className="w-4 h-4 accent-neutral-900 dark:accent-neutral-100"
                 />
                 Vendedor activo (desmarcar para inactivar)
               </label>
@@ -689,13 +685,13 @@ export const AdminPanel: React.FC<Props> = ({ onToast }) => {
               <button
                 type="button"
                 onClick={() => setEditingVendor(null)}
-                className="flex-1 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-semibold"
+                className="flex-1 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 text-sm font-semibold"
               >
                 Cancelar
               </button>
               <button
                 type="submit"
-                className="flex-1 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold"
+                className="flex-1 py-2.5 rounded-xl bg-neutral-900 dark:bg-neutral-100 hover:bg-neutral-800 dark:hover:bg-neutral-200 text-white dark:text-neutral-900 text-sm font-semibold"
               >
                 Guardar cambios
               </button>
