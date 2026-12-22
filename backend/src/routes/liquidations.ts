@@ -127,6 +127,7 @@ liquidationsRouter.post('/sync', requireAuth, requirePasswordChanged, async (req
         return tx.liquidation.update({
           where: { id: existing.id },
           data: {
+            date,
             totalAmount,
             totalCommission,
             coinsJson: safeCoins,

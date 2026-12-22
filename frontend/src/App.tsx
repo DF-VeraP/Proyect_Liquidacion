@@ -2,6 +2,13 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { LogOut, UserCircle, Sun, Moon } from 'lucide-react';
 import { apiRequest, getStoredToken, setStoredToken } from './lib/api';
 import { localDb } from './lib/db';
+import {
+  clearLastActivity,
+  getLastActivity,
+  INACTIVITY_LIMIT_MS,
+  isSessionExpired,
+  touchLastActivity,
+} from './lib/inactivity';
 import { User } from './types';
 import { LoginView } from './components/LoginView';
 import { ForceChangePasswordView } from './components/ForceChangePasswordView';
@@ -9,8 +16,6 @@ import { VendorPanel } from './components/VendorPanel';
 import { AdminPanel } from './components/AdminPanel';
 import { ProfileView } from './components/ProfileView';
 import { Toast, ToastMessage } from './components/Toast';
-
-const INACTIVITY_LIMIT_MS = 30 * 60 * 1000; // 30 minutos
 
 export default function App() {
   const [user, setUser] = useState<User | null>(() => {
@@ -52,6 +57,7 @@ export default function App() {
     async (reason?: string) => {
       setStoredToken(null);
       localStorage.removeItem('liq_user');
+      clearLastActivity();
       try {
         await localDb.liquidations.clear();
       } catch {
@@ -66,23 +72,52 @@ export default function App() {
     [showToast]
   );
 
+  // Control robusto de inactividad (30 min): funciona en web, pestañas dormidas y Android PWA
   useEffect(() => {
     if (!user) return;
-    let timer: ReturnType<typeof setTimeout>;
-    const resetTimer = () => {
-      clearTimeout(timer);
-      timer = setTimeout(() => {
+
+    const checkExpiry = () => {
+      const last = getLastActivity();
+      if (isSessionExpired(last, Date.now(), INACTIVITY_LIMIT_MS)) {
         handleLogout('Sesión cerrada automáticamente por 30 min de inactividad.');
-      }, INACTIVITY_LIMIT_MS);
+        return true;
+      }
+      return false;
+    };
+
+    // Verificar inmediatamente al abrir/recargar la app
+    if (checkExpiry()) return;
+    if (!getLastActivity()) {
+      touchLastActivity();
+    }
+
+    let lastTouch = Date.now();
+    const onActivity = () => {
+      const now = Date.now();
+      if (now - lastTouch >= 2000) {
+        lastTouch = now;
+        touchLastActivity(now);
+      }
+    };
+
+    const onVisibilityOrFocus = () => {
+      if (document.visibilityState === 'visible') {
+        checkExpiry();
+      }
     };
 
     const events = ['mousemove', 'mousedown', 'keydown', 'touchstart', 'scroll', 'click'];
-    events.forEach((ev) => window.addEventListener(ev, resetTimer, { passive: true }));
-    resetTimer();
+    events.forEach((ev) => window.addEventListener(ev, onActivity, { passive: true }));
+    document.addEventListener('visibilitychange', onVisibilityOrFocus);
+    window.addEventListener('focus', onVisibilityOrFocus);
+
+    const interval = setInterval(checkExpiry, 15000);
 
     return () => {
-      clearTimeout(timer);
-      events.forEach((ev) => window.removeEventListener(ev, resetTimer));
+      clearInterval(interval);
+      events.forEach((ev) => window.removeEventListener(ev, onActivity));
+      document.removeEventListener('visibilitychange', onVisibilityOrFocus);
+      window.removeEventListener('focus', onVisibilityOrFocus);
     };
   }, [user, handleLogout]);
 
@@ -105,6 +140,7 @@ export default function App() {
       <>
         <LoginView
           onLoginSuccess={(u) => {
+            touchLastActivity();
             setUser(u);
             setView('main');
           }}
